@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest an improvement for Momentum.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user or maintainer problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the change you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: What other approaches did you consider?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Habits
+        - Goals
+        - Routines
+        - Achievements
+        - Analytics
+        - Notifications
+        - Settings
+        - Architecture
+        - Documentation
+        - Other
+    validations:
+      required: true
