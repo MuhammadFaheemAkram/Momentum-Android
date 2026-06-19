@@ -1,6 +1,6 @@
 # Momentum
 
-Momentum is an open-source Android habit and productivity app built as a portfolio-quality sample for modern Android engineering. It helps users create habits, track completions and streaks, organize routines, follow goals, unlock achievements, review analytics, and receive scheduled reminders while keeping core data offline-first.
+Momentum is an open-source Android habit and productivity app built as a portfolio-quality sample of modern Android engineering. It helps users create habits, track completions and streaks, organize routines, follow goals, unlock achievements, review analytics, and receive scheduled reminders while keeping core data offline-first.
 
 The app has been implemented through **Phase 7: Open Source Polish**.
 
@@ -119,11 +119,29 @@ Work is scheduled through `ReminderScheduler` and implemented by dedicated worke
 
 `MomentumApp` provides a custom `MomentumWorkerFactory` so workers can receive repository and notification dependencies through Hilt-created objects. See [docs/WORKMANAGER.md](docs/WORKMANAGER.md).
 
-## Offline-First Design
+## Demo Data and Offline-First Design
 
 Room is the source of truth for habits, completions, routines, goals, achievements, and reminders. Fake network APIs and fake cloud sync exist to demonstrate architecture boundaries without making core workflows depend on connectivity.
 
 DataStore stores lightweight user preferences such as theme mode, dynamic color, notification state, default reminder time, and first-launch completion.
+
+`FakeHabitApiService` returns deterministic in-memory DTOs after a short simulated delay. `DemoDataSeeder` synchronizes those DTOs through each repository into Room; feature ViewModels request this seed when their screens first load, and `FakeCloudSyncWorker` can repeat it as background work. The UI always observes Room rather than rendering network responses directly.
+
+## Run the App
+
+Requirements:
+
+- Android Studio with JDK 21 support
+- Android SDK 36 installed
+- An emulator or device running Android 7.0 (API 24) or newer
+
+Clone the repository, open its root directory in Android Studio, allow Gradle sync to finish, and run the `app` configuration. From a terminal, build the debug APK with:
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+No API keys or backend configuration are required.
 
 ## Testing
 
@@ -156,6 +174,29 @@ Current unit coverage includes habit validation, completion dispatch, streak cal
 ## Screenshots
 
 Screenshots are documented in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md). Add images under `docs/screenshots/` before publishing a public release.
+
+> Screenshot gallery placeholder: Dashboard, Habits, Habit Detail, Routines, Goals, Achievements, Analytics, and Settings captures are still to be added.
+
+## Learning Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Testing strategy and current coverage](docs/TESTING.md)
+- [Learning notes](docs/LEARNING_NOTES.md)
+- [Interview notes](docs/INTERVIEW_NOTES.md)
+- [Data model](docs/DATA_MODEL.md)
+- [Notification system](docs/NOTIFICATION_SYSTEM.md)
+- [WorkManager](docs/WORKMANAGER.md)
+- [Roadmap](docs/ROADMAP.md)
+
+The original implementation journey is reverse-documented from the current codebase:
+
+1. [Phase 1 — Foundation](docs/PHASE_1_SUMMARY.md)
+2. [Phase 2 — Data Layer](docs/PHASE_2_SUMMARY.md)
+3. [Phase 3 — Habits Core](docs/PHASE_3_SUMMARY.md)
+4. [Phase 4 — Goals and Routines](docs/PHASE_4_SUMMARY.md)
+5. [Phase 5 — Achievements and Analytics](docs/PHASE_5_SUMMARY.md)
+6. [Phase 6 — Notifications, WorkManager, and Settings](docs/PHASE_6_SUMMARY.md)
+7. [Phase 7 — Open-Source Polish](docs/PHASE_7_SUMMARY.md)
 
 ## Contributing
 

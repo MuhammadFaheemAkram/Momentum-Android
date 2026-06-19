@@ -1,87 +1,114 @@
 # Architecture
 
-Momentum is organized around clear boundaries between UI, domain logic, data access, and Android platform services.
+Momentum is a single-module Android application organized into clean-architecture-inspired package layers. The boundaries are visible and testable without adding the Gradle complexity of a multi-module project.
 
-## Goals
+## Architectural Goals
 
 - Keep core workflows available offline.
 - Keep composables free of persistence and platform API details.
 - Keep business rules testable without Android framework dependencies.
-- Make feature packages easy to read and change independently.
+- Keep fake network data replaceable without changing feature code.
+- Make each feature package understandable in isolation.
 
 ## Layers
 
 ### UI Layer
 
-Feature packages under `feature/` contain Compose screens and Hilt ViewModels. ViewModels expose immutable StateFlow state and one-time UI effects where needed. Screens render state and send user events back to the ViewModel.
+Packages under `feature/` contain Compose screens, feature-specific UI models, and Hilt ViewModels. Route-level composables obtain a ViewModel, collect its immutable `StateFlow` with `collectAsStateWithLifecycle`, render state, and forward user events. Smaller composables receive values and callbacks so they remain reusable and preview-friendly.
 
-Examples:
+Implemented feature packages are `dashboard`, `habits`, `createhabit`, `habitdetail`, `routines`, `goals`, `achievements`, `analytics`, `search`, and `settings`. Search currently renders a placeholder rather than a functional global search.
 
-- `feature/dashboard`
-- `feature/habits`
-- `feature/habitdetail`
-- `feature/routines`
-- `feature/goals`
-- `feature/achievements`
-- `feature/analytics`
-- `feature/settings`
+### ViewModel Layer
+
+Hilt ViewModels coordinate use cases and convert domain models into screen-specific immutable `UiState` values. Most combine repository `Flow`s with private control state and expose the result through `stateIn(SharingStarted.WhileSubscribed(...))`.
+
+Loading, empty, error, and content presentations are represented by fields in state and rendered by shared design-system components. Business calculations stay in use cases or repositories rather than composables.
 
 ### Domain Layer
 
-The `domain/` package contains models, repository contracts, and use cases. This layer owns business rules such as habit validation, streak calculations, goal progress, routine item ordering, achievement rules, analytics generation, notification scheduling intent, and settings updates.
+The `domain/` package contains Android-independent models, repository contracts, and focused use cases. It owns rules such as habit validation, streak calculation, goal progress clamping, routine item ordering, achievement evaluation, analytics generation, notification scheduling intent, and settings updates.
+
+### Repository Layer
+
+Repository interfaces live in `domain/repository`; implementations live in `data/repository` or `data/settings`. This dependency direction lets ViewModels and use cases depend on stable contracts rather than Room, DataStore, or the fake API.
+
+Repository implementations map data and preserve Room as the product-data source of truth. Synced DTOs are written to Room, and the UI continues observing DAO `Flow`s instead of receiving network responses directly.
 
 ### Data Layer
 
-The `data/` package implements repository contracts. It maps between Room entities, fake network DTOs, and domain models. Room remains the source of truth for app data.
+- Room stores habits, completions, routines and their items, goals, achievements, and reminders.
+- Preferences DataStore stores dark mode, dynamic color, notification state, default reminder time, and first-launch completion.
+- `FakeHabitApiService` returns deterministic DTOs with a simulated delay.
+- Mapper functions translate DTO → entity and entity → domain model.
+- `DemoDataSeeder` serializes the initial fake synchronization with a `Mutex`.
 
-### Core Layer
+### Core and Platform Layer
 
 The `core/` package contains shared infrastructure:
 
-- `common`: clocks and dispatcher qualifiers
+- `common`: clock and dispatcher abstractions
 - `database`: Room database, DAOs, entities, and relations
 - `datastore`: preference keys
-- `designsystem`: theme and reusable UI components
-- `navigation`: app destinations and shell
-- `network`: fake API service and demo data
-- `notification`: notification service abstraction and Android implementation
-- `worker`: WorkManager scheduler, workers, and worker factory
+- `designsystem`: theme and reusable Compose components
+- `navigation`: route catalog, app shell, and navigation graph
+- `network`: fake API contract, implementation, and demo records
+- `notification`: notification abstraction, channels, and Android implementation
+- `worker`: scheduler abstraction, WorkManager implementation, workers, names, and factory
 
 ### Dependency Injection
 
-Hilt modules under `di/` provide repositories, Room, DataStore, dispatchers, clock, notification services, and WorkManager scheduler abstractions. `MomentumApp` is the Hilt application entry point and provides WorkManager configuration.
+Hilt modules under `di/` provide repository bindings, Room and its DAOs, DataStore, coroutine dispatchers, clock, fake API, notification service, and scheduler abstractions. `MomentumApp` is the Hilt application entry point and supplies custom WorkManager configuration.
 
 ## Data Flow
 
 ```text
-Composable
-  -> ViewModel event
-  -> Use case
-  -> Repository interface
-  -> Room/DataStore/fake API implementation
-  -> Flow/domain model
-  -> ViewModel state
-  -> Composable
+Compose UI
+  -> user action
+ViewModel
+  -> use case
+Repository contract
+  -> repository implementation
+Room / DataStore / fake API
+  -> Flow of mapped domain models
+ViewModel StateFlow
+  -> lifecycle-aware collection
+Compose UI
 ```
 
-Workers follow the same rule: they call repositories and notification abstractions rather than directly reaching into UI or database internals.
+Fake synchronization has a one-way data boundary:
+
+```text
+FakeHabitApiService -> DTO -> mapper -> Room entity -> DAO -> domain model -> UI state
+```
+
+Workers follow the same rule: they call repositories and notification abstractions instead of reaching into UI code or database internals.
+
+## Navigation
+
+`MomentumDestination` is the central route catalog. `MomentumAppShell` owns the `NavHostController`, Material 3 drawer, bottom navigation, top bar, and create-habit floating action button. `MomentumNavGraph` maps routes to screens and declares the `habitId` argument for Habit Detail. Bottom-bar navigation saves and restores destination state.
+
+## One-Time Effects
+
+Create Habit and Habit Detail use `Channel` plus `receiveAsFlow` for navigation and snackbar effects. This keeps transient actions separate from durable screen state and prevents them from replaying merely because Compose recomposes.
 
 ## App Startup
 
-`MomentumApp` creates notification channels and supplies a custom WorkManager `Configuration`. The default WorkManager initializer is removed in the manifest so workers can be created through `MomentumWorkerFactory`.
+`MomentumApp` creates notification channels and supplies a `Configuration` containing `MomentumWorkerFactory`. The manifest removes WorkManager's default initializer so the custom worker factory can be used.
 
 `MainActivity` observes persisted settings and applies dark theme and dynamic color choices to `MomentumTheme`.
 
-## Boundary Rules
+## Platform Boundaries
 
-- Composables do not call DAOs, DataStore, WorkManager, or NotificationManager directly.
-- Use cases should be small and focused on one behavior.
-- Repositories isolate persistence and mapping details.
-- Android platform APIs are wrapped in core abstractions before feature code uses them.
-- Domain tests should not require a device or emulator.
+- `MomentumNotificationService` hides `NotificationManager` and permission checks.
+- `ReminderScheduler` hides WorkManager request construction and cancellation.
+- `AppClock` makes time-dependent domain logic replaceable in tests.
+- Dispatcher qualifiers keep background execution explicit.
+- `MomentumWorkerFactory` creates workers with required repositories and services.
 
 ## Known Gaps
 
-- Search is currently a placeholder UI surface.
-- Room DAO and Compose UI tests are documented but not yet implemented.
-- Fake cloud sync demonstrates boundaries but does not talk to a real backend.
+- Global search is a placeholder.
+- Room DAO, repository, ViewModel, worker integration, and Compose UI tests are not implemented.
+- Notification permission is checked before delivery, but the app has no user-facing runtime permission request flow.
+- Fake cloud sync demonstrates the boundary but does not reconcile with a real backend.
+- The project is package-layered inside one Gradle module rather than physically modularized.

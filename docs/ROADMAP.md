@@ -1,36 +1,40 @@
 # Roadmap
 
-Momentum was built in explicit phases.
+The original seven implementation phases are complete. These are realistic follow-ups based on gaps in the current repository, not claims about existing behavior.
 
-## Completed
+## Product
 
-- [x] Phase 1: Foundation
-- [x] Phase 2: Data layer
-- [x] Phase 3: Habits core
-- [x] Phase 4: Goals and routines
-- [x] Phase 5: Achievements and analytics
-- [x] Phase 6: Notifications, WorkManager, and settings
-- [x] Phase 7: Open-source polish
+- Replace the Search placeholder with debounced cross-feature search over habits, routines, goals, and achievements.
+- Add habit editing from Habit Detail; the current detail flow supports archive and delete.
+- Add calendar and richer completion-history visualizations.
+- Add a user-facing Android 13+ notification permission request flow.
+- Replace the backup simulation label with real export/import or an Android backup explanation.
+- Add explicit onboarding that uses the existing `firstLaunchComplete` preference.
 
-## Future Work
+## Reliability and Testing
 
-- Wire global search to habits, routines, goals, achievements, and analytics results.
-- Add Room DAO tests and repository integration tests.
-- Add Compose UI tests for critical flows.
-- Add WorkManager test-driver coverage for workers.
-- Add screenshots and short demo media.
-- Add migration tests before changing the Room schema.
-- Replace fake cloud sync with an optional real sync boundary.
-- Improve accessibility coverage for large text, talkback labels, and contrast.
-- Add release build signing documentation.
+- Add Room DAO tests for CRUD, relations, cascades, and Flow emissions.
+- Add repository, mapper, ViewModel state/effect, Compose UI, navigation, and worker tests.
+- Add Turbine and coroutine test utilities if Flow assertions outgrow the current fakes.
+- Add database migrations before increasing the Room schema version.
 
-## Product Backlog
+## Accessibility and UI Polish
 
-- Habit templates
-- Habit category management
-- Calendar heatmap
-- Export progress reports
-- More achievement rule types
-- Reminder quiet hours
-- Optional backup and restore
-- Widgets or quick settings tile for fast completion
+- Audit semantics, touch targets, contrast, screen-reader order, and reduced-motion behavior.
+- Test large font scales, landscape, tablets, and edge-to-edge insets.
+- Commit a consistent screenshot gallery for light and dark themes.
+- Replace text-only analytics bars with richer accessible chart components where useful.
+
+## Data and Sync
+
+- Implement Retrofit behind `HabitApiService` without exposing network models to UI code.
+- Add authentication, sync metadata, retry policy, and deterministic conflict resolution.
+- Treat sync as reconciliation rather than repeatedly inserting fixed demo records.
+- Add paging only if real data volume makes it necessary.
+
+## Architecture and Delivery
+
+- Split stable core/data/domain/feature boundaries into Gradle modules if build size or team ownership justifies the overhead.
+- Add static analysis and code coverage reporting to the existing CI quality gate.
+- Add release signing, versioning, and reproducible release documentation.
+- Automate release notes from `CHANGELOG.md` once releases begin.
