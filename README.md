@@ -52,43 +52,45 @@ Search is present in the navigation shell as a placeholder screen and is tracked
 Momentum uses a clean-architecture-inspired package layout. UI renders immutable state from ViewModels, domain use cases hold business rules, repositories isolate persistence concerns, and platform services are wrapped behind small abstractions.
 
 ```text
-com.example.momentum/
-  MomentumApp.kt
-  MainActivity.kt
-  core/
-    common/
-    database/
-    datastore/
-    designsystem/
-    navigation/
-    network/
-    notification/
-    worker/
-  data/
-    achievement/
-    goal/
-    habit/
-    mapper/
-    reminder/
-    repository/
-    routine/
-    settings/
-  domain/
-    model/
-    repository/
-    usecase/
-  feature/
-    achievements/
-    analytics/
-    createhabit/
-    dashboard/
-    goals/
-    habitdetail/
-    habits/
-    routines/
-    search/
-    settings/
-  di/
+co/
+  bitfuse/
+    momentum/
+      MomentumApp.kt
+      MainActivity.kt
+      core/
+        common/
+        database/
+        datastore/
+        designsystem/
+        navigation/
+        network/
+        notification/
+        worker/
+      data/
+        achievement/
+        goal/
+        habit/
+        mapper/
+        reminder/
+        repository/
+        routine/
+        settings/
+      domain/
+        model/
+        repository/
+        usecase/
+      feature/
+        achievements/
+        analytics/
+        createhabit/
+        dashboard/
+        goals/
+        habitdetail/
+        habits/
+        routines/
+        search/
+        settings/
+      di/
 ```
 
 More detail is available in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

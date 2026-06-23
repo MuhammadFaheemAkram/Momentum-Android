@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.momentum"
+    namespace = "co.bitfuse.momentum"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.momentum"
+        applicationId = "co.bitfuse.momentum"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

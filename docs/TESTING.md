@@ -54,7 +54,7 @@ The tests use small in-file fake repository implementations and `runBlocking` wh
 
 ## Test Organization
 
-Host-side tests mirror production package names under `app/src/test/java/com/example/momentum/`:
+Host-side tests mirror production package names under `app/src/test/java/co/bitfuse/momentum/`:
 
 ```text
 core/worker/
