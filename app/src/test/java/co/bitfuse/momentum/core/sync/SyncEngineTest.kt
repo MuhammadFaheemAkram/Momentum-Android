@@ -36,13 +36,23 @@ class SyncEngineTest {
     private val json = NetworkModule.provideJson()
     private val store = InMemorySyncStore()
     private val api = FakeApi()
+    private val readModels = object : co.bitfuse.momentum.core.readmodel.ReadModelRefresher {
+        var calls = 0
+        override suspend fun refreshAfterSync() {
+            calls += 1
+        }
+        override suspend fun refreshCalendar(habitId: String) = false
+        override suspend fun refreshNotifications() = false
+    }
+    private var now = 1_000L
     private val clock = object : AppClock {
-        override fun currentTimeMillis() = 1_000L
+        override fun currentTimeMillis() = now
     }
 
     private fun engine(dispatcher: TestDispatcher, loggedIn: Boolean = true) = SyncEngine(
         api = api,
         store = store,
+        readModels = readModels,
         tokenStore = FakeTokenStore(if (loggedIn) AuthTokens("a", "r") else null),
         clock = clock,
         json = json,
@@ -109,6 +119,34 @@ class SyncEngineTest {
         // After the FIRST answer the local "Sprint" was kept (a newer edit was pending); the
         // second answer is the server's latest state for the row.
         assertEquals(listOf("skipped", "applied"), store.pushApplyLog)
+    }
+
+    @Test
+    fun aSuccessfulSyncRefreshesTheReadModelsAnOfflineOneDoesNot() = runTest {
+        engine(UnconfinedTestDispatcher(testScheduler)).sync()
+        assertEquals(1, readModels.calls) // after the pull: the server's numbers include our edits
+
+        store.addPending("HABIT", mapOf("id" to "h1"))
+        api.pushFailure = IOException("no network")
+        engine(UnconfinedTestDispatcher(testScheduler)).sync()
+        assertEquals(1, readModels.calls)
+    }
+
+    @Test
+    fun syncsThatMoveNothingDontRefetchFreshReadModels() = runTest {
+        val engine = engine(UnconfinedTestDispatcher(testScheduler))
+        engine.sync()
+        engine.sync() // nothing pushed, nothing pulled, 0 s later
+        engine.sync()
+        assertEquals(1, readModels.calls)
+
+        store.addPending("HABIT", mapOf("id" to "h1"))
+        engine.sync() // an edit went up: the server's numbers changed
+        assertEquals(2, readModels.calls)
+
+        now += 61_000
+        engine.sync() // nothing moved, but a minute passed (another device, a new day)
+        assertEquals(3, readModels.calls)
     }
 
     @Test
@@ -227,6 +265,16 @@ class SyncEngineTest {
         var onlyFirstPushHook = false
 
         override suspend fun getMe() = UserDto("u", "u@example.com", "U")
+
+        // The read endpoints (8B) aren't the engine's business: the refresher is faked above.
+        override suspend fun getHabits(etag: String?) = error("not used")
+        override suspend fun getDashboard(etag: String?) = error("not used")
+        override suspend fun getAnalytics(etag: String?) = error("not used")
+        override suspend fun getAchievements(etag: String?) = error("not used")
+        override suspend fun getGoals(etag: String?) = error("not used")
+        override suspend fun getCalendar(habitId: String, weeks: Int, etag: String?) = error("not used")
+        override suspend fun getNotifications(limit: Int) = error("not used")
+        override suspend fun search(query: String) = error("not used")
 
         override suspend fun getChanges(since: Long, limit: Int, bootstrap: Boolean?): ChangesPageDto {
             pulls += since to bootstrap

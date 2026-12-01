@@ -28,7 +28,8 @@ The original seven implementation phases are complete. These are realistic follo
 ## Data and Sync
 
 - ✅ Phase 8A: Retrofit, authentication, version + outbox sync metadata, WorkManager retries, and conflict resolution on the server (field-level merge). See [PHASE_8A_SUMMARY.md](PHASE_8A_SUMMARY.md).
-- Phase 8B: the server's read models (dashboard, analytics, stats, achievements) cached for offline; settings sync.
+- ✅ Phase 8B: the server's read models (dashboard, analytics, stats, achievements, calendars) cached for offline with ETags; settings sync; notifications; search. See [PHASE_8B_SUMMARY.md](PHASE_8B_SUMMARY.md).
+- Next: expedited sync right after reconnecting; push (FCM/SSE) for other devices' changes.
 - Add paging only if real data volume makes it necessary.
 
 ## Architecture and Delivery

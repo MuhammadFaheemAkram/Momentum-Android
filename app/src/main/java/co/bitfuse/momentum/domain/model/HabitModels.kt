@@ -16,7 +16,41 @@ data class Habit(
     val colorHex: String,
     val iconName: String,
     val isArchived: Boolean,
+    /** Phase 8B: from the server's stats. DAYS, or WEEKS for "N times per week" habits. */
+    val streakUnit: StreakUnit = StreakUnit.DAYS,
+    /** Phase 8B: by the habit's schedule (the server decides; a Mon/Wed/Fri habit isn't due on Tuesday). */
+    val dueToday: Boolean = true,
 )
+
+enum class StreakUnit(val shortLabel: String) {
+    DAYS("d"),
+    WEEKS("w");
+
+    companion object {
+        fun fromKey(value: String?): StreakUnit = entries.firstOrNull { it.name == value } ?: DAYS
+    }
+}
+
+/** Phase 8B: one habit's heatmap (GET /habits/{id}/calendar), whole weeks, oldest first. */
+data class HabitCalendar(
+    val days: List<CalendarDay>,
+    val totalCompletions: Int,
+)
+
+data class CalendarDay(
+    val dateEpochDay: Long,
+    val state: DayState,
+    val count: Int,
+)
+
+/** The server's verdict for one day of one habit. */
+enum class DayState {
+    DONE, PARTIAL, SKIPPED, MISSED, PENDING, NOT_DUE, BEFORE_START, FUTURE;
+
+    companion object {
+        fun fromKey(value: String): DayState = entries.firstOrNull { it.name == value } ?: NOT_DUE
+    }
+}
 
 data class HabitCompletion(
     val id: String,

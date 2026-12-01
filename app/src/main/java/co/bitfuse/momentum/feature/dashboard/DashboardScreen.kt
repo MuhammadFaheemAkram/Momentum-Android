@@ -41,6 +41,7 @@ import co.bitfuse.momentum.core.designsystem.component.MetricCard
 import co.bitfuse.momentum.core.designsystem.component.MomentumCard
 import co.bitfuse.momentum.core.designsystem.component.SectionHeader
 import co.bitfuse.momentum.core.designsystem.component.TimelineRow
+import co.bitfuse.momentum.feature.common.SyncNote
 
 @Composable
 fun DashboardScreen(
@@ -83,10 +84,11 @@ fun DashboardScreen(
                         )
                         Text(
                             text = "${state.summary.activeHabits} active habits. " +
-                                "Keep the day small, visible, and winnable.",
+                                (state.todayText.ifEmpty { "Keep the day small, visible, and winnable." }),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
+                        SyncNote(state.sync)
                     }
                     CircularProgressIndicator(
                         progress = { state.summary.todayCompletionRate },

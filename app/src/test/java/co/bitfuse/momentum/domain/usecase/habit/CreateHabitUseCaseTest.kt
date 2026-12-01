@@ -70,6 +70,10 @@ private object FixedClock : AppClock {
 }
 
 private class FakeHabitRepository : HabitRepository {
+    override fun observeCalendar(habitId: String): Flow<co.bitfuse.momentum.domain.model.HabitCalendar?> = MutableStateFlow(null)
+
+    override suspend fun refreshCalendar(habitId: String) = false
+
     private val habits = MutableStateFlow<List<Habit>>(emptyList())
     val savedHabits: List<Habit>
         get() = habits.value

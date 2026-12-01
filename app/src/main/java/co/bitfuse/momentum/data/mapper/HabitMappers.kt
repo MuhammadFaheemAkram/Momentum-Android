@@ -5,7 +5,7 @@ import co.bitfuse.momentum.core.database.entity.HabitEntity
 import co.bitfuse.momentum.core.database.entity.HabitEntryEntity
 import co.bitfuse.momentum.core.database.entity.RoutineEntity
 import co.bitfuse.momentum.core.database.entity.RoutineItemEntity
-import co.bitfuse.momentum.data.repository.HabitStats
+import co.bitfuse.momentum.core.network.dto.HabitStatsDto
 import co.bitfuse.momentum.domain.model.Goal
 import co.bitfuse.momentum.domain.model.GoalPeriod
 import co.bitfuse.momentum.domain.model.Habit
@@ -15,6 +15,7 @@ import co.bitfuse.momentum.domain.model.HabitFrequency
 import co.bitfuse.momentum.domain.model.Routine
 import co.bitfuse.momentum.domain.model.RoutineItem
 import co.bitfuse.momentum.domain.model.RoutinePeriod
+import co.bitfuse.momentum.domain.model.StreakUnit
 import java.time.LocalDate
 
 /*
@@ -28,8 +29,13 @@ import java.time.LocalDate
 
 // ------------------------------------------------------------------ habits
 
-/** [stats] are computed from the check-ins (data/repository/HabitStats.kt). */
-fun HabitEntity.toDomain(stats: HabitStats.Result): Habit =
+/**
+ * [stats] = the SERVER's numbers for this habit (Phase 8B: GET /habits, cached),
+ * computed with the real rules: the schedule, skip = a neutral day, weekly
+ * targets counted in weeks, today's grace (backend Phase 2). null for a habit
+ * the server hasn't seen yet (made offline): zeros until the next sync.
+ */
+fun HabitEntity.toDomain(stats: HabitStatsDto?, today: LocalDate): Habit =
     Habit(
         id = id,
         title = title,
@@ -41,9 +47,9 @@ fun HabitEntity.toDomain(stats: HabitStats.Result): Habit =
             "WEEKLY_TARGET" -> HabitFrequency.Weekly
             else -> HabitFrequency.Daily
         },
-        currentStreak = stats.currentStreak,
-        longestStreak = stats.longestStreak,
-        completionRate = stats.completionRate,
+        currentStreak = stats?.currentStreak ?: 0,
+        longestStreak = stats?.longestStreak ?: 0,
+        completionRate = (stats?.completionRate ?: 0.0).toFloat(),
         reminderEnabled = reminderEnabled,
         reminderTimeMinutes = reminderTime?.toMinutes(),
         startDateEpochDay = LocalDate.parse(startDate).toEpochDay(),
@@ -51,7 +57,14 @@ fun HabitEntity.toDomain(stats: HabitStats.Result): Habit =
         colorHex = colorHex.orEmpty(),
         iconName = iconName.orEmpty(),
         isArchived = isArchived,
+        streakUnit = StreakUnit.fromKey(stats?.streakUnit),
+        // The server's answer is for ITS today; until it has one (or on a new day), the schedule decides.
+        dueToday = if (stats != null && stats.asOf == today.toString()) stats.dueToday else isScheduledOn(today),
     )
+
+/** Weekday habits: only on their days. Daily and "N per week": any day may count. */
+private fun HabitEntity.isScheduledOn(day: LocalDate): Boolean =
+    scheduleKind != "WEEKDAYS" || day.dayOfWeek.value in weekdaysCsv.split(",").mapNotNull { it.toIntOrNull() }
 
 /**
  * The row to store for an edited [Habit]. [before] is the stored row (null

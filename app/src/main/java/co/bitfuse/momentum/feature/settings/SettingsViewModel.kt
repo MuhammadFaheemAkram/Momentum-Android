@@ -15,6 +15,8 @@ import co.bitfuse.momentum.domain.repository.SyncStatus
 import co.bitfuse.momentum.domain.usecase.auth.LogoutUseCase
 import co.bitfuse.momentum.domain.usecase.sync.ObserveSyncStatusUseCase
 import co.bitfuse.momentum.domain.usecase.sync.SyncNowUseCase
+import co.bitfuse.momentum.domain.model.AccountSettings
+import co.bitfuse.momentum.domain.repository.AccountSettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +29,8 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(
     val isLoading: Boolean = true,
     val settings: UserSettings = UserSettings(),
+    /** Phase 8B: the SERVER's account settings (synced); null until the first download. */
+    val account: AccountSettings? = null,
     /** Phase 8A: the outbox and the last sync (replaces the "backup simulation"). */
     val sync: SyncStatus = SyncStatus(pendingChanges = 0, lastSyncedAtMillis = null, lastError = null),
     /** Phase 8A: logout with unsynced edits asks first. */
@@ -61,6 +65,7 @@ class SettingsViewModel @Inject constructor(
     private val schedulePlatformWork: SchedulePlatformWorkUseCase,
     private val cancelPlatformWork: CancelPlatformWorkUseCase,
     observeSyncStatus: ObserveSyncStatusUseCase,
+    private val accountSettings: AccountSettingsRepository,
     private val syncNowUseCase: SyncNowUseCase,
     private val logout: LogoutUseCase,
 ) : ViewModel() {
@@ -69,11 +74,13 @@ class SettingsViewModel @Inject constructor(
     val uiState = combine(
         observeSettings(),
         observeSyncStatus(),
+        accountSettings.observe(),
         controls,
-    ) { settings, sync, controls ->
+    ) { settings, sync, account, controls ->
         SettingsUiState(
             isLoading = false,
             settings = settings,
+            account = account,
             sync = sync,
             confirmLogout = controls.confirmLogout,
             isLoggingOut = controls.isLoggingOut,
@@ -113,6 +120,29 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun syncNow() = syncNowUseCase()
+
+    // ---- Phase 8B: account settings, offline-first (a SETTINGS mutation each) ----
+
+    fun setWeekStartsOnSunday(sunday: Boolean) = updateAccount { it.copy(weekStart = if (sunday) 7 else 1) }
+
+    fun setServerNotifications(enabled: Boolean) = updateAccount { it.copy(notificationsEnabled = enabled) }
+
+    fun setDailySummary(enabled: Boolean) = updateAccount { it.copy(dailySummaryEnabled = enabled) }
+
+    /** The 21:00 summary, moved by [minutes] (wraps around midnight). */
+    fun shiftDailySummary(minutes: Int) = updateAccount { current ->
+        val (hours, mins) = current.dailySummaryTime.split(":").map { it.toInt() }
+        val total = ((hours * 60 + mins + minutes) % MINUTES_PER_DAY + MINUTES_PER_DAY) % MINUTES_PER_DAY
+        current.copy(dailySummaryTime = "%02d:%02d".format(total / 60, total % 60))
+    }
+
+    private fun updateAccount(change: (AccountSettings) -> AccountSettings) {
+        viewModelScope.launch { accountSettings.update(change) }
+    }
+
+    private companion object {
+        const val MINUTES_PER_DAY = 24 * 60
+    }
 
     /** Unsynced edits would be lost: ask first. Nothing pending: log out right away. */
     fun requestLogout() {

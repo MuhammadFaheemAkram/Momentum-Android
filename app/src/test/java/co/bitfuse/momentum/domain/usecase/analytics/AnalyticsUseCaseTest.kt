@@ -1,68 +1,29 @@
 package co.bitfuse.momentum.domain.usecase.analytics
 
-import co.bitfuse.momentum.domain.model.Habit
-import co.bitfuse.momentum.domain.model.HabitCategory
-import co.bitfuse.momentum.domain.model.HabitCompletion
-import co.bitfuse.momentum.domain.model.HabitFrequency
+import co.bitfuse.momentum.domain.model.AnalyticsReport
+import co.bitfuse.momentum.domain.model.WeeklyProgress
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * Phase 8B: the consistency score and the weekly numbers are the SERVER's now
+ * (ApiContractTest / ReadModelMappingTest). What's still computed on the phone
+ * is the sentence built from them.
+ */
 class AnalyticsUseCaseTest {
     @Test
-    fun consistencyScoreUsesCompletionRateAndStreakBoost() {
-        val useCase = CalculateConsistencyScoreUseCase()
-
-        val result = useCase(
-            listOf(
-                sampleAnalyticsHabit("a", completionRate = 1f, currentStreak = 30),
-                sampleAnalyticsHabit("b", completionRate = 0.5f, currentStreak = 5),
-            ),
-        )
-
-        assertEquals(77.5f, result, 0.001f)
-    }
-
-    @Test
-    fun weeklyReportCountsDistinctCompletedHabits() {
-        val useCase = GenerateWeeklyReportUseCase()
-
-        val result = useCase(
-            habits = listOf(
-                sampleAnalyticsHabit("habit_a", completionRate = 1f, currentStreak = 1),
-                sampleAnalyticsHabit("habit_b", completionRate = 1f, currentStreak = 1),
-            ),
-            completions = listOf(
-                sampleAnalyticsCompletion("habit_a", 10L),
-                sampleAnalyticsCompletion("habit_a", 10L),
-                sampleAnalyticsCompletion("habit_b", 10L),
-            ),
-            todayEpochDay = 10L,
-        )
-
-        val today = result.last()
-        assertEquals("Today", today.label)
-        assertEquals(2, today.completionCount)
-        assertEquals(2, today.scheduledCount)
-        assertEquals(1f, today.completionRate, 0.001f)
-    }
-
-    @Test
     fun reportTextNamesBestDayAndHabit() {
-        val useCase = GenerateWeeklyReportTextUseCase()
-        val weekly = GenerateWeeklyReportUseCase()(
-            habits = listOf(sampleAnalyticsHabit("habit_a", completionRate = 1f, currentStreak = 1)),
-            completions = listOf(sampleAnalyticsCompletion("habit_a", 12L)),
-            todayEpochDay = 12L,
-        )
-
-        val text = useCase(
-            co.bitfuse.momentum.domain.model.AnalyticsReport(
+        val text = GenerateWeeklyReportTextUseCase()(
+            AnalyticsReport(
                 completionRate = 1f,
                 consistencyScore = 90f,
                 currentStreak = 1,
                 monthlyCompletions = 1,
                 mostSuccessfulHabitTitle = "Read",
-                weeklyProgress = weekly,
+                weeklyProgress = listOf(
+                    WeeklyProgress("Mon", completionCount = 1, scheduledCount = 2, completionRate = 0.5f),
+                    WeeklyProgress("Today", completionCount = 2, scheduledCount = 2, completionRate = 1f),
+                ),
                 unlockedAchievements = 1,
                 totalAchievements = 5,
             ),
@@ -70,39 +31,10 @@ class AnalyticsUseCaseTest {
 
         assertEquals("Best day: Today at 100%. Most successful habit: Read.", text)
     }
+
+    @Test
+    fun anEmptyReportSaysSo() {
+        val text = GenerateWeeklyReportTextUseCase()(AnalyticsReport(0f, 0f, 0, 0, null, emptyList(), 0, 0))
+        assertEquals("Best day: No tracked day yet. Most successful habit: No habit data yet.", text)
+    }
 }
-
-private fun sampleAnalyticsHabit(
-    id: String,
-    completionRate: Float,
-    currentStreak: Int,
-): Habit =
-    Habit(
-        id = id,
-        title = "Habit $id",
-        description = "",
-        category = HabitCategory.PRODUCTIVITY,
-        frequency = HabitFrequency.Daily,
-        currentStreak = currentStreak,
-        longestStreak = currentStreak,
-        completionRate = completionRate,
-        reminderEnabled = false,
-        reminderTimeMinutes = null,
-        startDateEpochDay = 1L,
-        goalCount = 1,
-        colorHex = "#047C7A",
-        iconName = "task_alt",
-        isArchived = false,
-    )
-
-private fun sampleAnalyticsCompletion(
-    habitId: String,
-    day: Long,
-): HabitCompletion =
-    HabitCompletion(
-        id = "${habitId}_$day",
-        habitId = habitId,
-        completedDate = day,
-        skipped = false,
-        notes = null,
-    )

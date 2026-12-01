@@ -104,6 +104,15 @@ See [TESTING.md](TESTING.md) for commands and the coverage matrix.
 - **WorkManager for sync:** network constraint, exponential backoff, unique work with `APPEND_OR_REPLACE`, plus an in-process debounce.
 - **Hilt + WorkManager:** don't call `WorkManager.getInstance()` in a constructor that Hilt may run while injecting the `Application` (it asks the Application for its worker factory). Get it lazily.
 
+## Server Read Models (Phase 8B)
+
+- **Facts sync, numbers are read.** Check-ins and titles are edited offline and merged. Streaks, scores and badge progress come from the server, cached, so there's one rule set for every device.
+- **ETag / 304:** store each answer with its ETag; send `If-None-Match`; an unchanged answer costs an empty 304.
+- **Say when numbers are stale:** with pending edits, the screen says the numbers update after the next sync.
+- **Real migrations once data is precious:** the outbox holds edits that exist nowhere else. Test with `MigrationTestHelper` and the exported schemas.
+- **Removing `androidx.startup`'s provider** removes every initializer behind it (ProcessLifecycleOwner too). To stop only WorkManager's, remove its `<meta-data>`.
+- **Debounce + mapLatest** for search: no request per keystroke, and no old answer overwriting a newer one.
+
 ## Practical Review Checklist
 
 - Can the UI be redrawn from `UiState` alone?

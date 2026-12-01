@@ -1,5 +1,7 @@
 package co.bitfuse.momentum.di
 
+import co.bitfuse.momentum.core.readmodel.DefaultReadModelRefresher
+import co.bitfuse.momentum.core.readmodel.ReadModelRefresher
 import co.bitfuse.momentum.core.sync.RoomSyncStore
 import co.bitfuse.momentum.core.sync.SyncScheduler
 import co.bitfuse.momentum.core.sync.SyncStore
@@ -17,6 +19,10 @@ abstract class SyncModule {
     @Binds
     @Singleton
     abstract fun bindSyncStore(store: RoomSyncStore): SyncStore
+
+    @Binds
+    @Singleton
+    abstract fun bindReadModelRefresher(refresher: DefaultReadModelRefresher): ReadModelRefresher
 
     @Binds
     @Singleton

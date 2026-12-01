@@ -270,13 +270,18 @@ private fun GoalProgressCard(
                 onClick = {},
                 label = { Text(goal.status) },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconButton(onClick = onDecrement) {
-                    Icon(imageVector = Icons.Filled.Remove, contentDescription = "Decrease progress")
+            if (goal.isManual) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    IconButton(onClick = onDecrement) {
+                        Icon(imageVector = Icons.Filled.Remove, contentDescription = "Decrease progress")
+                    }
+                    IconButton(onClick = onIncrement) {
+                        Icon(imageVector = Icons.Filled.Add, contentDescription = "Increase progress")
+                    }
                 }
-                IconButton(onClick = onIncrement) {
-                    Icon(imageVector = Icons.Filled.Add, contentDescription = "Increase progress")
-                }
+            } else {
+                // Phase 8B: counted by the server from check-ins (8A showed buttons that did nothing).
+                Text("From check-ins", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

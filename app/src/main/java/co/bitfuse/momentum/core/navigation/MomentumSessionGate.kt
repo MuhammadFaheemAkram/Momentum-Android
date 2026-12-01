@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import co.bitfuse.momentum.core.sync.SyncScheduler
+import co.bitfuse.momentum.domain.repository.AccountSettingsRepository
 import co.bitfuse.momentum.domain.usecase.auth.ObserveSessionUseCase
 import co.bitfuse.momentum.feature.auth.AuthScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +27,7 @@ import javax.inject.Inject
 class SessionViewModel @Inject constructor(
     observeSessionUseCase: ObserveSessionUseCase,
     syncScheduler: SyncScheduler,
+    accountSettings: AccountSettingsRepository,
 ) : ViewModel() {
     /** null = still reading the stored tokens. */
     val isLoggedIn: StateFlow<Boolean?> = observeSessionUseCase()
@@ -34,6 +36,9 @@ class SessionViewModel @Inject constructor(
             // Every app start while logged in: sync now (other devices may have
             // changed things) and make sure the 15-minute periodic sync exists.
             if (loggedIn == true) {
+                // Phase 8B: a new zone (travel) goes to the server first, in the same sync.
+                // (Before the first download there are no account settings yet: nothing happens.)
+                accountSettings.syncTimeZone()
                 syncScheduler.syncNow()
                 syncScheduler.schedulePeriodic()
             }

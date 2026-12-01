@@ -16,10 +16,22 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Momentum">
+        <!--
+            Phase 8B: remove ONLY WorkManager's automatic initializer (the app
+            configures WorkManager itself, with MomentumWorkerFactory). v1 removed
+            the whole androidx.startup provider, which also switched off
+            ProcessLifecycleOwner (used for "sync when the app is opened").
+        -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
-            tools:node="remove" />
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
         <activity
             android:name=".MainActivity"

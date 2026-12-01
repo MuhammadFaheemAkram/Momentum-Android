@@ -3,15 +3,10 @@ package co.bitfuse.momentum.feature.achievements
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.bitfuse.momentum.domain.model.Achievement
-import co.bitfuse.momentum.domain.model.Habit
-import co.bitfuse.momentum.domain.model.HabitCompletion
-import co.bitfuse.momentum.domain.repository.CompletionRepository
-import co.bitfuse.momentum.domain.usecase.achievement.EvaluateAchievementRulesUseCase
 import co.bitfuse.momentum.domain.usecase.achievement.ObserveAchievementsUseCase
-import co.bitfuse.momentum.domain.usecase.achievement.UnlockAchievementUseCase
-import co.bitfuse.momentum.domain.usecase.analytics.CalculateConsistencyScoreUseCase
 import co.bitfuse.momentum.domain.usecase.sync.RequestSyncUseCase
-import co.bitfuse.momentum.domain.usecase.habit.ObserveHabitsUseCase
+import co.bitfuse.momentum.domain.repository.SyncStatus
+import co.bitfuse.momentum.domain.usecase.sync.ObserveSyncStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +22,8 @@ data class AchievementsUiState(
     val unlockedCount: Int = 0,
     val totalCount: Int = 0,
     val nextBadgeTitle: String = "Keep going",
+    /** Phase 8B: pending edits make the server's numbers lag (feature/common/SyncNote.kt). */
+    val sync: SyncStatus? = null,
     val errorMessage: String? = null,
 )
 
@@ -42,34 +39,29 @@ data class AchievementUiModel(
 @HiltViewModel
 class AchievementsViewModel @Inject constructor(
     observeAchievements: ObserveAchievementsUseCase,
-    observeHabits: ObserveHabitsUseCase,
-    completionRepository: CompletionRepository,
-    private val evaluateAchievementRules: EvaluateAchievementRulesUseCase,
-    private val unlockAchievement: UnlockAchievementUseCase,
-    private val calculateConsistencyScore: CalculateConsistencyScoreUseCase,
+    observeSyncStatus: ObserveSyncStatusUseCase,
     private val requestSync: RequestSyncUseCase,
 ) : ViewModel() {
     private val controls = MutableStateFlow(AchievementsControls())
-    private val habitsFlow = observeHabits()
-    private val completionsFlow = completionRepository.observeCompletions()
-    private val achievementsFlow = observeAchievements()
 
+    /**
+     * Phase 8B: the server's badges, progress included ("4 of 7"). 8A's local
+     * rules engine (and its unlock-on-screen-open loop) is gone: the server
+     * unlocks a badge inside the check-in's transaction, once, for every device.
+     */
     val uiState = combine(
-        achievementsFlow,
-        habitsFlow,
-        completionsFlow,
+        observeAchievements(),
+        observeSyncStatus(),
         controls,
-    ) { achievements, habits, completions, controls ->
-        val consistencyScore = calculateConsistencyScore(habits)
-        val uiModels = achievements.map { achievement ->
-            achievement.toUiModel(habits, completions, consistencyScore)
-        }
+    ) { achievements, sync, controls ->
+        val uiModels = achievements.map { it.toUiModel() }
         AchievementsUiState(
             isLoading = controls.isStarting,
             achievements = uiModels,
             unlockedCount = uiModels.count { it.unlocked },
             totalCount = uiModels.size,
             nextBadgeTitle = uiModels.firstOrNull { !it.unlocked }?.title ?: "All unlocked",
+            sync = sync,
             errorMessage = controls.errorMessage,
         )
     }.stateIn(
@@ -80,37 +72,8 @@ class AchievementsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            runCatching { requestSync() } // Phase 8A: the screen shows Room at once; a sync refreshes it
-                .onFailure { throwable ->
-                    controls.update {
-                        it.copy(
-                            isStarting = false,
-                            errorMessage = throwable.message ?: "Unable to load achievements.",
-                        )
-                    }
-                }
-                .onSuccess {
-                    controls.update { it.copy(isStarting = false, errorMessage = null) }
-                }
-        }
-
-        viewModelScope.launch {
-            combine(
-                achievementsFlow,
-                habitsFlow,
-                completionsFlow,
-            ) { achievements, habits, completions ->
-                val earned = evaluateAchievementRules(
-                    habits = habits,
-                    completions = completions,
-                    consistencyScore = calculateConsistencyScore(habits),
-                )
-                achievements
-                    .filter { achievement -> !achievement.unlocked && achievement.id in earned }
-                    .map(Achievement::id)
-            }.collect { earnedLockedIds ->
-                earnedLockedIds.forEach { id -> unlockAchievement(id) }
-            }
+            runCatching { requestSync() } // a sync also refreshes the server's numbers (Phase 8B)
+            controls.update { it.copy(isStarting = false, errorMessage = null) }
         }
     }
 }
@@ -120,35 +83,12 @@ private data class AchievementsControls(
     val errorMessage: String? = null,
 )
 
-private fun Achievement.toUiModel(
-    habits: List<Habit>,
-    completions: List<HabitCompletion>,
-    consistencyScore: Float,
-): AchievementUiModel {
-    val completedCount = completions.count { !it.skipped }
-    val longestStreak = habits.maxOfOrNull { maxOf(it.currentStreak, it.longestStreak) } ?: 0
-    val progress = when (id) {
-        "achievement_first_completion" -> completedCount.toFloat()
-        "achievement_7_day_streak" -> longestStreak.toFloat() / 7f
-        "achievement_30_day_streak" -> longestStreak.toFloat() / 30f
-        "achievement_100_completions" -> completedCount.toFloat() / 100f
-        "achievement_productivity_master" -> consistencyScore / 90f
-        else -> if (unlocked) 1f else 0f
-    }.coerceIn(0f, 1f)
-    val progressText = when (id) {
-        "achievement_first_completion" -> "$completedCount/1 completion"
-        "achievement_7_day_streak" -> "$longestStreak/7 streak days"
-        "achievement_30_day_streak" -> "$longestStreak/30 streak days"
-        "achievement_100_completions" -> "$completedCount/100 completions"
-        "achievement_productivity_master" -> "${consistencyScore.toInt()}/90 consistency"
-        else -> if (unlocked) "Complete" else "In progress"
-    }
-    return AchievementUiModel(
+private fun Achievement.toUiModel(): AchievementUiModel =
+    AchievementUiModel(
         id = id,
         title = title,
         description = description,
         unlocked = unlocked,
-        progress = progress,
-        progressText = progressText,
+        progress = if (threshold <= 0) 0f else (progress.toFloat() / threshold).coerceIn(0f, 1f),
+        progressText = if (unlocked) "Unlocked" else "$progress/$threshold",
     )
-}

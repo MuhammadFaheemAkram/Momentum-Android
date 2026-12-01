@@ -83,12 +83,13 @@ fun MomentumAppShell() {
                                 contentDescription = "Search",
                             )
                         }
+                        // Phase 8B: the bell opens the server's notifications (Settings: the drawer).
                         IconButton(
-                            onClick = { navigateToDestination(navController, MomentumDestination.Settings) },
+                            onClick = { navigateToDestination(navController, MomentumDestination.Notifications) },
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Notifications,
-                                contentDescription = "Reminder settings",
+                                contentDescription = "Notifications",
                             )
                         }
                     },

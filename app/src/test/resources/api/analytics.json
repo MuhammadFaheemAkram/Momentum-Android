@@ -1,0 +1,180 @@
+{
+  "asOf": "2026-12-01",
+  "consistency": 39,
+  "totalCompletions": 46,
+  "last30DaysCompletions": 46,
+  "bestCurrentStreak": {
+    "habitId": "4bf605ef-e563-53be-89ad-90e7f42c9afe",
+    "title": "Drink Water",
+    "length": 8,
+    "unit": "DAYS"
+  },
+  "longestStreak": {
+    "habitId": "4bf605ef-e563-53be-89ad-90e7f42c9afe",
+    "title": "Drink Water",
+    "length": 8,
+    "unit": "DAYS"
+  },
+  "mostConsistentHabit": {
+    "habitId": "1b5850f7-da33-521d-be80-a8f084d37532",
+    "title": "Morning Run",
+    "rate": 0.4615
+  },
+  "thisWeek": {
+    "start": "2026-11-30",
+    "completions": 6,
+    "previousCompletions": 22,
+    "topHabit": {
+      "habitId": "4bf605ef-e563-53be-89ad-90e7f42c9afe",
+      "title": "Drink Water",
+      "completions": 2
+    }
+  },
+  "thisMonth": {
+    "start": "2026-12-01",
+    "completions": 2,
+    "previousCompletions": 44
+  },
+  "last7Days": [
+    {
+      "date": "2026-11-25",
+      "due": 3,
+      "done": 2,
+      "rate": 0.6666666666666666
+    },
+    {
+      "date": "2026-11-26",
+      "due": 3,
+      "done": 3,
+      "rate": 1.0
+    },
+    {
+      "date": "2026-11-27",
+      "due": 3,
+      "done": 3,
+      "rate": 1.0
+    },
+    {
+      "date": "2026-11-28",
+      "due": 3,
+      "done": 3,
+      "rate": 1.0
+    },
+    {
+      "date": "2026-11-29",
+      "due": 3,
+      "done": 3,
+      "rate": 1.0
+    },
+    {
+      "date": "2026-11-30",
+      "due": 4,
+      "done": 4,
+      "rate": 1.0
+    },
+    {
+      "date": "2026-12-01",
+      "due": 3,
+      "done": 2,
+      "rate": 0.6666666666666666
+    }
+  ],
+  "weeklyTrend": [
+    {
+      "weekStart": "2026-10-12",
+      "completions": 0
+    },
+    {
+      "weekStart": "2026-10-19",
+      "completions": 0
+    },
+    {
+      "weekStart": "2026-10-26",
+      "completions": 0
+    },
+    {
+      "weekStart": "2026-11-02",
+      "completions": 0
+    },
+    {
+      "weekStart": "2026-11-09",
+      "completions": 0
+    },
+    {
+      "weekStart": "2026-11-16",
+      "completions": 18
+    },
+    {
+      "weekStart": "2026-11-23",
+      "completions": 22
+    },
+    {
+      "weekStart": "2026-11-30",
+      "completions": 6
+    }
+  ],
+  "byCategory": [
+    {
+      "category": "FITNESS",
+      "completions": 15
+    },
+    {
+      "category": "HEALTH",
+      "completions": 13
+    },
+    {
+      "category": "READING",
+      "completions": 11
+    },
+    {
+      "category": "LEARNING",
+      "completions": 5
+    },
+    {
+      "category": "FINANCE",
+      "completions": 2
+    }
+  ],
+  "habits": [
+    {
+      "habitId": "4bf605ef-e563-53be-89ad-90e7f42c9afe",
+      "title": "Drink Water",
+      "currentStreak": 8,
+      "longestStreak": 8,
+      "unit": "DAYS",
+      "completionRate": 0.4483
+    },
+    {
+      "habitId": "1b5850f7-da33-521d-be80-a8f084d37532",
+      "title": "Morning Run",
+      "currentStreak": 6,
+      "longestStreak": 6,
+      "unit": "DAYS",
+      "completionRate": 0.4615
+    },
+    {
+      "habitId": "a6557aa9-6940-50ce-8b01-6fdf2a48744f",
+      "title": "Read 20 pages",
+      "currentStreak": 5,
+      "longestStreak": 5,
+      "unit": "DAYS",
+      "completionRate": 0.3793
+    },
+    {
+      "habitId": "c2a53cfd-56ea-5471-8e1c-2f3a6e420a31",
+      "title": "Review Budget",
+      "currentStreak": 2,
+      "longestStreak": 2,
+      "unit": "WEEKS",
+      "completionRate": 0.4
+    },
+    {
+      "habitId": "528341ce-8385-5274-9671-bc6c9585c5fc",
+      "title": "Study Swift",
+      "currentStreak": 0,
+      "longestStreak": 1,
+      "unit": "WEEKS",
+      "completionRate": 0.25
+    }
+  ]
+}

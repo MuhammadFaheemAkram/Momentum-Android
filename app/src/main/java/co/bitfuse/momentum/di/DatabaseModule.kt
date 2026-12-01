@@ -3,9 +3,10 @@ package co.bitfuse.momentum.di
 import android.content.Context
 import androidx.room.Room
 import co.bitfuse.momentum.core.database.MomentumDatabase
-import co.bitfuse.momentum.core.database.dao.AchievementDao
+import co.bitfuse.momentum.core.database.Migrations
 import co.bitfuse.momentum.core.database.dao.GoalDao
 import co.bitfuse.momentum.core.database.dao.HabitDao
+import co.bitfuse.momentum.core.database.dao.ReadModelDao
 import co.bitfuse.momentum.core.database.dao.RoutineDao
 import co.bitfuse.momentum.core.database.dao.SyncDao
 import dagger.Module
@@ -34,6 +35,8 @@ object DatabaseModule {
             // every later change needs a real Migration: the outbox may hold
             // edits that exist nowhere else.)
             .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
+            // Phase 8B: v2 -> v3 keeps every row, the outbox above all (core/database/Migrations.kt).
+            .addMigrations(*Migrations.ALL)
             .build()
 
     @Provides
@@ -46,7 +49,7 @@ object DatabaseModule {
     fun provideGoalDao(database: MomentumDatabase): GoalDao = database.goalDao()
 
     @Provides
-    fun provideAchievementDao(database: MomentumDatabase): AchievementDao = database.achievementDao()
+    fun provideReadModelDao(database: MomentumDatabase): ReadModelDao = database.readModelDao()
 
     @Provides
     fun provideSyncDao(database: MomentumDatabase): SyncDao = database.syncDao()

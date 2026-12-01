@@ -1,64 +1,16 @@
 package co.bitfuse.momentum.domain.usecase.analytics
 
-import co.bitfuse.momentum.core.common.AppClock
-import co.bitfuse.momentum.domain.model.Achievement
 import co.bitfuse.momentum.domain.model.AnalyticsReport
-import co.bitfuse.momentum.domain.model.Habit
-import co.bitfuse.momentum.domain.model.HabitCompletion
-import co.bitfuse.momentum.domain.repository.AchievementRepository
-import co.bitfuse.momentum.domain.repository.CompletionRepository
-import co.bitfuse.momentum.domain.usecase.habit.ObserveHabitsUseCase
-import javax.inject.Inject
+import co.bitfuse.momentum.domain.repository.AnalyticsRepository
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import javax.inject.Inject
 
+/**
+ * Phase 8B: the report is the server's GET /analytics (+ the badges), cached.
+ * 8A computed it here from local habits and check-ins with v1's rules.
+ */
 class ObserveAnalyticsUseCase @Inject constructor(
-    observeHabits: ObserveHabitsUseCase,
-    completionRepository: CompletionRepository,
-    achievementRepository: AchievementRepository,
-    private val calculateConsistencyScore: CalculateConsistencyScoreUseCase,
-    private val generateWeeklyReport: GenerateWeeklyReportUseCase,
-    private val clock: AppClock,
+    private val analyticsRepository: AnalyticsRepository,
 ) {
-    private val habitsFlow = observeHabits()
-    private val completionsFlow = completionRepository.observeCompletions()
-    private val achievementsFlow = achievementRepository.observeAchievements()
-
-    operator fun invoke(): Flow<AnalyticsReport> =
-        combine(
-            habitsFlow,
-            completionsFlow,
-            achievementsFlow,
-        ) { habits, completions, achievements ->
-            buildReport(habits, completions, achievements)
-        }
-
-    private fun buildReport(
-        habits: List<Habit>,
-        completions: List<HabitCompletion>,
-        achievements: List<Achievement>,
-    ): AnalyticsReport {
-        val consistencyScore = calculateConsistencyScore(habits)
-        val monthlyStart = clock.todayEpochDay() - 29
-        val monthlyCompletions = completions.count {
-            it.completedDate >= monthlyStart && !it.skipped
-        }
-        val mostSuccessfulHabit = habits.maxByOrNull { it.completionRate }
-        val completionRate = if (habits.isEmpty()) {
-            0f
-        } else {
-            habits.map { it.completionRate }.average().toFloat()
-        }.coerceIn(0f, 1f)
-
-        return AnalyticsReport(
-            completionRate = completionRate,
-            consistencyScore = consistencyScore,
-            currentStreak = habits.maxOfOrNull { it.currentStreak } ?: 0,
-            monthlyCompletions = monthlyCompletions,
-            mostSuccessfulHabitTitle = mostSuccessfulHabit?.title,
-            weeklyProgress = generateWeeklyReport(habits, completions, clock.todayEpochDay()),
-            unlockedAchievements = achievements.count { it.unlocked },
-            totalAchievements = achievements.size,
-        )
-    }
+    operator fun invoke(): Flow<AnalyticsReport> = analyticsRepository.observeAnalyticsReport()
 }

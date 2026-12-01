@@ -47,6 +47,8 @@ data class GoalUiModel(
     val completed: Boolean,
     val dueDateEpochDay: Long?,
     val status: String,
+    /** Phase 8B: false = the server counts it from check-ins: no +/- buttons. */
+    val isManual: Boolean = true,
 )
 
 data class GoalFormUiState(
@@ -208,6 +210,7 @@ private fun Goal.toUiModel(): GoalUiModel {
         progress = progress.coerceIn(0f, 1f),
         completed = completed,
         dueDateEpochDay = dueDateEpochDay,
+        isManual = isManual,
         status = when {
             completed -> "Completed"
             progress >= 0.75f -> "On track"

@@ -183,7 +183,7 @@ private fun HabitListCard(
                 )
             }
             Text(
-                text = "${habit.currentStreak}d",
+                text = "${habit.currentStreak}${habit.streakUnit}",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,

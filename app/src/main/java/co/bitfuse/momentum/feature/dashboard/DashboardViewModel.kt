@@ -16,6 +16,8 @@ import co.bitfuse.momentum.domain.usecase.habit.CompleteHabitUseCase
 import co.bitfuse.momentum.domain.usecase.habit.ObserveHabitsUseCase
 import co.bitfuse.momentum.feature.habits.HabitUiModel
 import co.bitfuse.momentum.feature.habits.toUiModel
+import co.bitfuse.momentum.domain.repository.SyncStatus
+import co.bitfuse.momentum.domain.usecase.sync.ObserveSyncStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +34,9 @@ data class DashboardUiState(
     val activeGoals: Int = 0,
     val upcomingReminders: List<ReminderUiModel> = emptyList(),
     val weeklyProgress: List<WeeklyProgressUiModel> = emptyList(),
+    /** Phase 8B: "2 of 3 due habits done" from the server's dashboard. */
+    val todayText: String = "",
+    val sync: SyncStatus? = null,
     val errorMessage: String? = null,
 )
 
@@ -66,16 +71,19 @@ class DashboardViewModel @Inject constructor(
     reminderRepository: ReminderRepository,
     private val completeHabit: CompleteHabitUseCase,
     private val requestSync: RequestSyncUseCase,
+    observeSyncStatus: ObserveSyncStatusUseCase,
     private val clock: AppClock,
 ) : ViewModel() {
     private val controls = MutableStateFlow(DashboardControls())
     private val dashboardData = combine(
         observeHabits(),
         observeGoals(),
-    ) { habits, goals ->
+        observeSyncStatus(),
+    ) { habits, goals, sync ->
         DashboardData(
             habits = habits,
             activeGoals = goals.count { !it.completed },
+            sync = sync,
         )
     }
 
@@ -94,7 +102,9 @@ class DashboardViewModel @Inject constructor(
         DashboardUiState(
             isLoading = controls.isStarting,
             summary = summary.toUiModel(),
-            todayHabits = dashboardData.habits.take(5).map { habit ->
+            // Phase 8B: only habits DUE today (by schedule, the server's verdict):
+            // v1 listed the first 5 habits, due or not.
+            todayHabits = dashboardData.habits.filter { it.dueToday }.take(5).map { habit ->
                 DashboardHabitUiModel(
                     habit = habit.toUiModel(),
                     completedToday = completedToday.contains(habit.id),
@@ -106,7 +116,15 @@ class DashboardViewModel @Inject constructor(
                 .sortedWith(compareBy({ it.hour }, { it.minute }))
                 .take(3)
                 .map { it.toUiModel() },
-            weeklyProgress = buildWeeklyProgress(completions),
+            // Phase 8B: the server's last 7 days (due vs done per day), not a local count.
+            weeklyProgress = summary.last7Days.map { day ->
+                WeeklyProgressUiModel(
+                    label = day.label,
+                    detail = if (day.scheduledCount == 0) "Nothing due" else "${day.completionCount} of ${day.scheduledCount} done",
+                )
+            },
+            todayText = if (summary.isAvailable) "${summary.todayDone} of ${summary.todayDue} due habits done" else "",
+            sync = dashboardData.sync,
             errorMessage = controls.errorMessage,
         )
     }.stateIn(
@@ -135,18 +153,6 @@ class DashboardViewModel @Inject constructor(
     fun complete(habitId: String) {
         viewModelScope.launch { completeHabit(habitId) }
     }
-
-    private fun buildWeeklyProgress(completions: List<HabitCompletion>): List<WeeklyProgressUiModel> {
-        val today = clock.todayEpochDay()
-        return (6 downTo 0).map { offset ->
-            val day = today - offset
-            val count = completions.count { it.completedDate == day && !it.skipped }
-            WeeklyProgressUiModel(
-                label = if (offset == 0) "Today" else "$offset days ago",
-                detail = "$count completions",
-            )
-        }
-    }
 }
 
 private data class DashboardControls(
@@ -157,6 +163,7 @@ private data class DashboardControls(
 private data class DashboardData(
     val habits: List<Habit>,
     val activeGoals: Int,
+    val sync: SyncStatus,
 )
 
 private fun ProductivitySummary.toUiModel(): ProductivitySummaryUiModel =

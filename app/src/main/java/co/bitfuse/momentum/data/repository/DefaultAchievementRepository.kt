@@ -1,45 +1,38 @@
 package co.bitfuse.momentum.data.repository
 
-import co.bitfuse.momentum.core.common.AppClock
-import co.bitfuse.momentum.core.common.IoDispatcher
-import co.bitfuse.momentum.core.database.dao.AchievementDao
-import co.bitfuse.momentum.data.mapper.toDomain
-import co.bitfuse.momentum.data.mapper.toEntity
+import co.bitfuse.momentum.core.network.dto.AchievementDto
+import co.bitfuse.momentum.core.readmodel.ReadModelKeys
+import co.bitfuse.momentum.core.readmodel.ReadModelStore
 import co.bitfuse.momentum.domain.model.Achievement
-import co.bitfuse.momentum.domain.model.AchievementCatalog
 import co.bitfuse.momentum.domain.repository.AchievementRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import java.time.Instant
 import javax.inject.Inject
 
 /**
- * Badges, still LOCAL in 8A (the API's achievements, with server-side
- * unlocks, arrive in 8B). v1 got the five definitions from the fake API;
- * now they come from AchievementCatalog and are added if missing whenever
- * the list is observed (also after logout wiped the database).
+ * Phase 8B: badges are the SERVER's (GET /achievements, cached). The server
+ * unlocks them inside the check-in's transaction, exactly once (backend
+ * Phase 3), for every device at the same time. 8A's local catalogue, rules
+ * engine and AchievementCheckWorker are gone: one set of rules, on the server.
  */
 class DefaultAchievementRepository @Inject constructor(
-    private val achievementDao: AchievementDao,
-    private val clock: AppClock,
-    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val readModels: ReadModelStore,
 ) : AchievementRepository {
     override fun observeAchievements(): Flow<List<Achievement>> =
-        achievementDao.observeAchievements()
-            .onStart { withContext(ioDispatcher) { achievementDao.insertMissing(AchievementCatalog.all.map { it.toEntity() }) } }
-            .map { achievements -> achievements.map { it.toDomain() } }
-
-    override suspend fun upsertAchievement(achievement: Achievement) {
-        withContext(ioDispatcher) {
-            achievementDao.upsertAchievement(achievement.toEntity())
+        readModels.observe(ReadModelKeys.ACHIEVEMENTS, ListSerializer(AchievementDto.serializer())).map { badges ->
+            badges.orEmpty().mapIndexed { index, badge ->
+                Achievement(
+                    id = badge.code,
+                    title = badge.title,
+                    description = badge.description,
+                    unlocked = badge.unlocked,
+                    unlockedAt = badge.unlockedAt?.let { Instant.parse(it).toEpochMilli() },
+                    sortOrder = index,
+                    progress = badge.progress,
+                    threshold = badge.threshold,
+                )
+            }
         }
-    }
-
-    override suspend fun unlockAchievement(id: String) {
-        withContext(ioDispatcher) {
-            achievementDao.unlockAchievement(id, clock.currentTimeMillis())
-        }
-    }
 }

@@ -14,6 +14,7 @@ import co.bitfuse.momentum.feature.goals.GoalsScreen
 import co.bitfuse.momentum.feature.habits.HabitsScreen
 import co.bitfuse.momentum.feature.habitdetail.HabitDetailScreen
 import co.bitfuse.momentum.feature.routines.RoutinesScreen
+import co.bitfuse.momentum.feature.notifications.NotificationsScreen
 import co.bitfuse.momentum.feature.search.SearchScreen
 import co.bitfuse.momentum.feature.settings.SettingsScreen
 
@@ -64,7 +65,14 @@ fun MomentumNavGraph(
             AnalyticsScreen()
         }
         composable(MomentumDestination.Search.route) {
-            SearchScreen()
+            SearchScreen(
+                onOpenHabit = { habitId -> navController.navigate(MomentumDestination.HabitDetail.createRoute(habitId)) },
+                onOpenGoals = { navController.navigate(MomentumDestination.Goals.route) },
+                onOpenRoutines = { navController.navigate(MomentumDestination.Routines.route) },
+            )
+        }
+        composable(MomentumDestination.Notifications.route) {
+            NotificationsScreen()
         }
         composable(MomentumDestination.Settings.route) {
             SettingsScreen()

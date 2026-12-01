@@ -48,6 +48,13 @@ class AndroidMomentumNotificationService @Inject constructor(
             ).apply {
                 description = "Follow-up reminders for habits that need attention."
             },
+            NotificationChannel(
+                MomentumNotificationChannels.ACHIEVEMENTS,
+                "Badges",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = "A badge you unlocked (Phase 8B: unlocked by the server)."
+            },
         )
         notificationManager.createNotificationChannels(channels)
     }
@@ -77,6 +84,19 @@ class AndroidMomentumNotificationService @Inject constructor(
             channelId = MomentumNotificationChannels.DAILY_SUMMARY,
             title = "Momentum daily summary",
             message = "$percent% complete across $activeHabits habits. Current streak: ${currentStreak}d.",
+        )
+    }
+
+    override fun showAchievementUnlocked(
+        notificationId: Int,
+        title: String,
+        message: String,
+    ) {
+        show(
+            notificationId = notificationId,
+            channelId = MomentumNotificationChannels.ACHIEVEMENTS,
+            title = title,
+            message = message,
         )
     }
 

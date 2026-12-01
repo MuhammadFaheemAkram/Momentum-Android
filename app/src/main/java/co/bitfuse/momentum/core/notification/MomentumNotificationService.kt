@@ -20,4 +20,11 @@ interface MomentumNotificationService {
         title: String,
         message: String,
     )
+
+    /** Phase 8B: a badge the SERVER unlocked, seen when the read models refresh. */
+    fun showAchievementUnlocked(
+        notificationId: Int,
+        title: String,
+        message: String,
+    )
 }

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "cf38896d-af24-4e9d-976f-a838c3ce5965",
+    "kind": "ACHIEVEMENT",
+    "title": "Badge unlocked!",
+    "body": "First Step: Complete your first habit.",
+    "sentAt": "2026-12-01T05:35:30.876962Z"
+  },
+  {
+    "id": "92a664b7-c8a3-48ef-8a6a-5ffa0101a0e6",
+    "kind": "ACHIEVEMENT",
+    "title": "Badge unlocked!",
+    "body": "One Week Wonder: Keep a habit going for 7 days in a row.",
+    "sentAt": "2026-12-01T05:35:30.875067Z"
+  }
+]

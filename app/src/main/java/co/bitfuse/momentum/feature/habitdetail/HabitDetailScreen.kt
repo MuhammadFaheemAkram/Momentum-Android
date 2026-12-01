@@ -1,5 +1,12 @@
 package co.bitfuse.momentum.feature.habitdetail
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import co.bitfuse.momentum.domain.model.DayState
+import co.bitfuse.momentum.domain.model.HabitCalendar
+import co.bitfuse.momentum.feature.common.SyncNote
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,14 +126,14 @@ fun HabitDetailScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetricCard(
                     title = "Current streak",
-                    value = "${habit.currentStreak}d",
-                    supportingText = "Live from completions",
+                    value = "${habit.currentStreak}${habit.streakUnit}",
+                    supportingText = "By its schedule (server)",
                     icon = Icons.Filled.LocalFireDepartment,
                     modifier = Modifier.weight(1f),
                 )
                 MetricCard(
                     title = "Longest streak",
-                    value = "${habit.longestStreak}d",
+                    value = "${habit.longestStreak}${habit.streakUnit}",
                     supportingText = "Personal best",
                     icon = Icons.Filled.Event,
                     modifier = Modifier.weight(1f),
@@ -151,6 +158,20 @@ fun HabitDetailScreen(
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
                 )
+            }
+        }
+
+        item {
+            // Phase 8B: the server's calendar, one cell per day, 7 per row.
+            MomentumCard {
+                SectionHeader(title = "Last 6 weeks", action = state.calendar?.let { "${it.totalCompletions} all time" } ?: "")
+                SyncNote(state.sync)
+                val calendar = state.calendar
+                if (calendar == null) {
+                    Text("Shown after the first sync.", style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    CalendarGrid(calendar)
+                }
             }
         }
 
@@ -201,4 +222,43 @@ fun HabitDetailScreen(
             }
         }
     }
+}
+
+/**
+ * Phase 8B: the heatmap. The STATE of each day is the server's verdict with
+ * the habit's rules: a Tuesday of a Mon/Wed/Fri habit is NOT_DUE (not a gap),
+ * a skip is neutral, today without a check-in is PENDING (today's grace).
+ */
+@Composable
+private fun CalendarGrid(calendar: HabitCalendar) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        calendar.days.chunked(7).forEach { week ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                week.forEach { day ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(22.dp)
+                            .background(day.state.color(), RoundedCornerShape(4.dp)),
+                    )
+                }
+            }
+        }
+        Text(
+            text = "Done · partly done · skipped · missed · not due",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun DayState.color(): Color = when (this) {
+    DayState.DONE -> MaterialTheme.colorScheme.primary
+    DayState.PARTIAL -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+    DayState.SKIPPED -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)
+    DayState.MISSED -> MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
+    DayState.PENDING -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+    DayState.NOT_DUE, DayState.BEFORE_START -> MaterialTheme.colorScheme.surfaceVariant
+    DayState.FUTURE -> Color.Transparent
 }

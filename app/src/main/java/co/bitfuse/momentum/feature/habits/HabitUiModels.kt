@@ -15,6 +15,8 @@ data class HabitUiModel(
     val completionRate: Float,
     val reminderEnabled: Boolean,
     val isArchived: Boolean,
+    /** Phase 8B: "d" or "w" (weekly habits count their streak in weeks). */
+    val streakUnit: String = "d",
 )
 
 fun Habit.toUiModel(): HabitUiModel =
@@ -29,6 +31,7 @@ fun Habit.toUiModel(): HabitUiModel =
         completionRate = completionRate,
         reminderEnabled = reminderEnabled,
         isArchived = isArchived,
+        streakUnit = streakUnit.shortLabel,
     )
 
 fun HabitFrequency.displayLabel(): String =

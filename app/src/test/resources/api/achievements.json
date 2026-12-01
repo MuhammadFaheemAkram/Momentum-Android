@@ -1,0 +1,52 @@
+[
+  {
+    "code": "first_completion",
+    "title": "First Step",
+    "description": "Complete your first habit.",
+    "icon": "figure.walk",
+    "threshold": 1,
+    "progress": 1,
+    "unlocked": true,
+    "unlockedAt": "2026-12-01T05:35:22.530370Z"
+  },
+  {
+    "code": "streak_7",
+    "title": "One Week Wonder",
+    "description": "Keep a habit going for 7 days in a row.",
+    "icon": "flame.fill",
+    "threshold": 7,
+    "progress": 7,
+    "unlocked": true,
+    "unlockedAt": "2026-12-01T05:35:22.550932Z"
+  },
+  {
+    "code": "streak_30",
+    "title": "Unstoppable",
+    "description": "Keep a habit going for 30 days in a row.",
+    "icon": "bolt.fill",
+    "threshold": 30,
+    "progress": 8,
+    "unlocked": false,
+    "unlockedAt": null
+  },
+  {
+    "code": "completions_100",
+    "title": "Centurion",
+    "description": "Complete 100 habits in total.",
+    "icon": "100.circle.fill",
+    "threshold": 100,
+    "progress": 46,
+    "unlocked": false,
+    "unlockedAt": null
+  },
+  {
+    "code": "consistency_master",
+    "title": "Consistency Master",
+    "description": "Reach 90% consistency over the last 30 days.",
+    "icon": "crown.fill",
+    "threshold": 90,
+    "progress": 41,
+    "unlocked": false,
+    "unlockedAt": null
+  }
+]

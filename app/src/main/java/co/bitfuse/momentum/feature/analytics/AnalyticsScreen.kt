@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.bitfuse.momentum.core.designsystem.component.MetricCard
 import co.bitfuse.momentum.core.designsystem.component.MomentumCard
 import co.bitfuse.momentum.core.designsystem.component.SectionHeader
+import co.bitfuse.momentum.feature.common.SyncNote
 
 @Composable
 fun AnalyticsScreen(
@@ -55,7 +56,9 @@ fun AnalyticsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            SectionHeader(title = "Analytics", action = "Offline summary")
+            // Phase 8B: computed by the server (GET /analytics), cached for offline.
+            SectionHeader(title = "Analytics", action = "From the server")
+            SyncNote(state.sync)
         }
 
         state.errorMessage?.let { message ->

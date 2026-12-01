@@ -7,6 +7,8 @@ import co.bitfuse.momentum.domain.model.WeeklyProgress
 import co.bitfuse.momentum.domain.usecase.analytics.GenerateWeeklyReportTextUseCase
 import co.bitfuse.momentum.domain.usecase.analytics.ObserveAnalyticsUseCase
 import co.bitfuse.momentum.domain.usecase.sync.RequestSyncUseCase
+import co.bitfuse.momentum.domain.repository.SyncStatus
+import co.bitfuse.momentum.domain.usecase.sync.ObserveSyncStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +21,7 @@ import kotlinx.coroutines.launch
 data class AnalyticsUiState(
     val isLoading: Boolean = true,
     val report: AnalyticsReportUiModel = AnalyticsReportUiModel(),
+    val sync: SyncStatus? = null,
     val errorMessage: String? = null,
 )
 
@@ -45,16 +48,19 @@ class AnalyticsViewModel @Inject constructor(
     observeAnalytics: ObserveAnalyticsUseCase,
     private val generateWeeklyReportText: GenerateWeeklyReportTextUseCase,
     private val requestSync: RequestSyncUseCase,
+    observeSyncStatus: ObserveSyncStatusUseCase,
 ) : ViewModel() {
     private val controls = MutableStateFlow(AnalyticsControls())
 
     val uiState = combine(
         observeAnalytics(),
+        observeSyncStatus(),
         controls,
-    ) { report, controls ->
+    ) { report, sync, controls ->
         AnalyticsUiState(
             isLoading = controls.isStarting,
             report = report.toUiModel(generateWeeklyReportText(report)),
+            sync = sync,
             errorMessage = controls.errorMessage,
         )
     }.stateIn(

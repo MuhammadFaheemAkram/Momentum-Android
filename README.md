@@ -2,7 +2,7 @@
 
 Momentum is an open-source Android habit and productivity app built as a portfolio-quality sample of modern Android engineering. It helps users create habits, track completions and streaks, organize routines, follow goals, unlock achievements, review analytics, and receive scheduled reminders while keeping core data offline-first.
 
-The app has been implemented through **Phase 7: Open Source Polish**. On the `feature/api-binding` branch it syncs with the **Momentum API** (Phase 8A: offline-first two-way sync); see [docs/BACKEND_INTEGRATION.md](docs/BACKEND_INTEGRATION.md).
+The app has been implemented through **Phase 7: Open Source Polish**. On the `feature/api-binding` branch it syncs with the **Momentum API** (Phase 8A: offline-first two-way sync; Phase 8B: the server's streaks, dashboard, analytics and badges, cached for offline); see [docs/BACKEND_INTEGRATION.md](docs/BACKEND_INTEGRATION.md).
 
 ## Features
 
@@ -123,7 +123,7 @@ Work is scheduled through `ReminderScheduler` and implemented by dedicated worke
 
 ## Offline-First Sync (Phase 8A)
 
-Room is the source of truth: every screen reads Room, and every edit writes the row **and** a pending mutation (the outbox) in one transaction, so it works without a network. A WorkManager `SyncWorker` pushes the outbox to the Momentum API and pulls other devices' changes; the server merges concurrent edits field by field. Details: [docs/BACKEND_INTEGRATION.md](docs/BACKEND_INTEGRATION.md) and [docs/PHASE_8A_SUMMARY.md](docs/PHASE_8A_SUMMARY.md).
+Room is the source of truth: every screen reads Room (Phase 8B: the server's computed numbers are cached there too, with ETags), and every edit writes the row **and** a pending mutation (the outbox) in one transaction, so it works without a network. A WorkManager `SyncWorker` pushes the outbox to the Momentum API and pulls other devices' changes; the server merges concurrent edits field by field. Details: [docs/BACKEND_INTEGRATION.md](docs/BACKEND_INTEGRATION.md) and [docs/PHASE_8A_SUMMARY.md](docs/PHASE_8A_SUMMARY.md).
 
 DataStore stores the phone's own preferences (theme mode, dynamic color, notification state, default reminder time).
 
@@ -204,6 +204,7 @@ The original implementation journey is reverse-documented from the current codeb
 6. [Phase 6 — Notifications, WorkManager, and Settings](docs/PHASE_6_SUMMARY.md)
 7. [Phase 7 — Open-Source Polish](docs/PHASE_7_SUMMARY.md)
 8. [Phase 8A — Auth and the Sync Engine](docs/PHASE_8A_SUMMARY.md)
+9. [Phase 8B — Server Read Models and Multi-Device](docs/PHASE_8B_SUMMARY.md)
 
 ## Contributing
 

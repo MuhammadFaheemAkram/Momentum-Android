@@ -80,7 +80,7 @@ fun SettingsScreen(
                 )
                 SettingSwitchRow(
                     title = "Notifications",
-                    description = "Schedules reminder, summary, sync, and achievement work.",
+                    description = "On this phone: habit reminders and the local daily summary.",
                     icon = Icons.Filled.Notifications,
                     checked = settings.notificationsEnabled,
                     onCheckedChange = viewModel::setNotifications,
@@ -108,6 +108,42 @@ fun SettingsScreen(
                         IconButton(onClick = { viewModel.shiftReminder(15) }) {
                             Icon(imageVector = Icons.Filled.RestartAlt, contentDescription = "Later reminder")
                         }
+                    }
+                }
+            }
+        }
+        item {
+            // Phase 8B: the server's settings, synced like any row (works offline too).
+            SectionHeader(title = "Account (synced)")
+            val account = state.account
+            MomentumCard {
+                if (account == null) {
+                    Text("Shown after the first sync.", style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    SettingSwitchRow(
+                        title = "Week starts on Sunday",
+                        description = "Weekly goals and weekly habits count from this day.",
+                        icon = Icons.Filled.Schedule,
+                        checked = account.weekStart == 7,
+                        onCheckedChange = viewModel::setWeekStartsOnSunday,
+                    )
+                    SettingSwitchRow(
+                        title = "Server notifications",
+                        description = "Pushes from the server: daily summary, missed habits, badges.",
+                        icon = Icons.Filled.Notifications,
+                        checked = account.notificationsEnabled,
+                        onCheckedChange = viewModel::setServerNotifications,
+                    )
+                    SettingSwitchRow(
+                        title = "Daily summary",
+                        description = "At ${account.dailySummaryTime} in ${account.timeZone} (the zone follows this phone).",
+                        icon = Icons.Filled.Info,
+                        checked = account.dailySummaryEnabled,
+                        onCheckedChange = viewModel::setDailySummary,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { viewModel.shiftDailySummary(-30) }) { Text("Summary 30 min earlier") }
+                        OutlinedButton(onClick = { viewModel.shiftDailySummary(30) }) { Text("Later") }
                     }
                 }
             }

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -83,6 +84,15 @@ sealed class MomentumDestination(
         showInBottomBar = false,
     )
 
+    /** Phase 8B: the pushes the server sent. */
+    data object Notifications : MomentumDestination(
+        route = "notifications",
+        label = "Notifications",
+        selectedIcon = Icons.Filled.Notifications,
+        unselectedIcon = Icons.Filled.Notifications,
+        showInBottomBar = false,
+    )
+
     data object Settings : MomentumDestination(
         route = "settings",
         label = "Settings",
@@ -111,6 +121,7 @@ val momentumDestinations = listOf(
     MomentumDestination.Achievements,
     MomentumDestination.Analytics,
     MomentumDestination.Search,
+    MomentumDestination.Notifications,
     MomentumDestination.Settings,
 )
 

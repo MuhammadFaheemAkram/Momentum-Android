@@ -10,6 +10,7 @@ import co.bitfuse.momentum.core.network.NetworkException
 import co.bitfuse.momentum.core.network.apiCall
 import co.bitfuse.momentum.core.network.dto.MutationDto
 import co.bitfuse.momentum.core.network.dto.PushRequestDto
+import co.bitfuse.momentum.core.readmodel.ReadModelRefresher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,6 +43,8 @@ sealed interface SyncOutcome {
  *            Then the sent mutations leave the outbox.
  *   2. PULL  every change after the cursor (GET /sync/changes), page by page;
  *            each page and the new cursor are saved in one transaction.
+ *   3. READ MODELS (8B): fetch the server's computed answers again (streaks,
+ *            dashboard, badges), now that they include this phone's edits.
  *
  * Why push first: the pull then brings back the merged result of this
  * phone's own edits too, and nothing pulled can overwrite an edit that
@@ -64,12 +67,16 @@ sealed interface SyncOutcome {
 class SyncEngine @Inject constructor(
     private val api: MomentumApi,
     private val store: SyncStore,
+    private val readModels: ReadModelRefresher,
     private val tokenStore: TokenStore,
     private val clock: AppClock,
     private val json: Json,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     private val mutex = Mutex()
+
+    /** When the read models were last fetched (in memory: a new process fetches again). */
+    private var lastReadModelRefresh: Long? = null
 
     suspend fun sync(): SyncOutcome = withContext(ioDispatcher) {
         mutex.withLock {
@@ -78,6 +85,21 @@ class SyncEngine @Inject constructor(
                 val push = pushAll()
                 val pulled = pullAll()
                 store.markSynced(clock.currentTimeMillis(), push.rejectedMessage)
+                // Phase 8B: the server has this phone's edits now, so its streaks,
+                // dashboard and badges include them: fetch them again (mostly 304s).
+                // Skipped when this sync moved nothing and they were fetched less than a
+                // minute ago: measured live, 4 syncs queued while offline ran back to back
+                // and each re-fetched all 6 models (24 requests, all 304s).
+                val now = clock.currentTimeMillis()
+                val changed = push.sent > 0 || pulled > 0
+                if (changed || lastReadModelRefresh == null || now - lastReadModelRefresh!! > READ_MODELS_FRESH_MILLIS) {
+                    try {
+                        readModels.refreshAfterSync()
+                        lastReadModelRefresh = now
+                    } catch (offlineMeanwhile: NetworkException) {
+                        // The sync itself succeeded; the next one refreshes them.
+                    }
+                }
                 SyncOutcome.Synced(push.sent, pulled, push.rejected)
             } catch (offline: NetworkException) {
                 SyncOutcome.Offline(offline)
@@ -151,5 +173,6 @@ class SyncEngine @Inject constructor(
     companion object {
         const val PUSH_BATCH_SIZE = 200 // the API's maximum per push
         const val PULL_PAGE_SIZE = 500
+        const val READ_MODELS_FRESH_MILLIS = 60_000L
     }
 }

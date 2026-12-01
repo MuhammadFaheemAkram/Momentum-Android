@@ -65,20 +65,8 @@ class WorkManagerReminderScheduler @Inject constructor(
         )
     }
 
-    override fun scheduleAchievementChecks() {
-        val request = PeriodicWorkRequestBuilder<AchievementCheckWorker>(1, TimeUnit.DAYS)
-            .setInitialDelay(30, TimeUnit.MINUTES)
-            .build()
-        workManager.enqueueUniquePeriodicWork(
-            WorkNames.ACHIEVEMENT_CHECK,
-            ExistingPeriodicWorkPolicy.REPLACE,
-            request,
-        )
-    }
-
     override fun cancelAll() {
         workManager.cancelUniqueWork(WorkNames.DAILY_SUMMARY)
-        workManager.cancelUniqueWork(WorkNames.ACHIEVEMENT_CHECK)
         workManager.cancelAllWorkByTag(WorkNames.TAG_REMINDER)
     }
 }

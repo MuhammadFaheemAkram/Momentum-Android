@@ -1,0 +1,174 @@
+[
+  {
+    "id": "4bf605ef-e563-53be-89ad-90e7f42c9afe",
+    "title": "Drink Water",
+    "description": "",
+    "category": "HEALTH",
+    "schedule": {
+      "kind": "DAILY"
+    },
+    "targetPerDay": 8,
+    "color": "#2196F3",
+    "icon": "water_drop",
+    "reminderEnabled": true,
+    "reminderTime": "09:00",
+    "startDate": "2026-11-01",
+    "isArchived": false,
+    "archivedAt": null,
+    "version": 2,
+    "createdAt": "2026-12-01T05:35:22.512648Z",
+    "updatedAt": "2026-12-01T05:35:22.512648Z",
+    "stats": {
+      "asOf": "2026-12-01",
+      "streakUnit": "DAYS",
+      "currentStreak": 8,
+      "longestStreak": 8,
+      "completionRate": 0.4483,
+      "dueToday": true,
+      "completedToday": true,
+      "todayStatus": "DONE",
+      "todayCount": 8,
+      "weekDone": null,
+      "weekTarget": null
+    }
+  },
+  {
+    "id": "1b5850f7-da33-521d-be80-a8f084d37532",
+    "title": "Morning Run",
+    "description": "",
+    "category": "FITNESS",
+    "schedule": {
+      "kind": "WEEKDAYS",
+      "weekdays": [
+        1,
+        3,
+        5
+      ]
+    },
+    "targetPerDay": 1,
+    "color": "#FF5722",
+    "icon": "directions_run",
+    "reminderEnabled": true,
+    "reminderTime": "06:30",
+    "startDate": "2026-11-01",
+    "isArchived": false,
+    "archivedAt": null,
+    "version": 3,
+    "createdAt": "2026-12-01T05:35:22.520259Z",
+    "updatedAt": "2026-12-01T05:35:22.520259Z",
+    "stats": {
+      "asOf": "2026-12-01",
+      "streakUnit": "DAYS",
+      "currentStreak": 6,
+      "longestStreak": 6,
+      "completionRate": 0.4615,
+      "dueToday": false,
+      "completedToday": true,
+      "todayStatus": "DONE",
+      "todayCount": 1,
+      "weekDone": null,
+      "weekTarget": null
+    }
+  },
+  {
+    "id": "a6557aa9-6940-50ce-8b01-6fdf2a48744f",
+    "title": "Read 20 pages",
+    "description": "",
+    "category": "READING",
+    "schedule": {
+      "kind": "DAILY"
+    },
+    "targetPerDay": 1,
+    "color": "#9C27B0",
+    "icon": "menu_book",
+    "reminderEnabled": true,
+    "reminderTime": "22:00",
+    "startDate": "2026-11-01",
+    "isArchived": false,
+    "archivedAt": null,
+    "version": 1000000072,
+    "createdAt": "2026-12-01T05:35:22.524922Z",
+    "updatedAt": "2026-12-01T06:39:37.714376Z",
+    "stats": {
+      "asOf": "2026-12-01",
+      "streakUnit": "DAYS",
+      "currentStreak": 5,
+      "longestStreak": 5,
+      "completionRate": 0.3793,
+      "dueToday": true,
+      "completedToday": false,
+      "todayStatus": null,
+      "todayCount": 0,
+      "weekDone": null,
+      "weekTarget": null
+    }
+  },
+  {
+    "id": "528341ce-8385-5274-9671-bc6c9585c5fc",
+    "title": "Study Swift",
+    "description": "",
+    "category": "LEARNING",
+    "schedule": {
+      "kind": "WEEKLY_TARGET",
+      "timesPerWeek": 3
+    },
+    "targetPerDay": 1,
+    "color": "#FF9800",
+    "icon": "school",
+    "reminderEnabled": false,
+    "reminderTime": null,
+    "startDate": "2026-11-01",
+    "isArchived": false,
+    "archivedAt": null,
+    "version": 5,
+    "createdAt": "2026-12-01T05:35:22.526841Z",
+    "updatedAt": "2026-12-01T05:35:22.526841Z",
+    "stats": {
+      "asOf": "2026-12-01",
+      "streakUnit": "WEEKS",
+      "currentStreak": 0,
+      "longestStreak": 1,
+      "completionRate": 0.25,
+      "dueToday": true,
+      "completedToday": false,
+      "todayStatus": null,
+      "todayCount": 0,
+      "weekDone": 0,
+      "weekTarget": 3
+    }
+  },
+  {
+    "id": "c2a53cfd-56ea-5471-8e1c-2f3a6e420a31",
+    "title": "Review Budget",
+    "description": "",
+    "category": "FINANCE",
+    "schedule": {
+      "kind": "WEEKLY_TARGET",
+      "timesPerWeek": 1
+    },
+    "targetPerDay": 1,
+    "color": "#4CAF50",
+    "icon": "account_balance_wallet",
+    "reminderEnabled": false,
+    "reminderTime": null,
+    "startDate": "2026-11-01",
+    "isArchived": false,
+    "archivedAt": null,
+    "version": 6,
+    "createdAt": "2026-12-01T05:35:22.528666Z",
+    "updatedAt": "2026-12-01T05:35:22.528666Z",
+    "stats": {
+      "asOf": "2026-12-01",
+      "streakUnit": "WEEKS",
+      "currentStreak": 2,
+      "longestStreak": 2,
+      "completionRate": 0.4,
+      "dueToday": false,
+      "completedToday": false,
+      "todayStatus": null,
+      "todayCount": 0,
+      "weekDone": 1,
+      "weekTarget": 1
+    }
+  }
+]

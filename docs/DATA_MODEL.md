@@ -1,6 +1,6 @@
 # Data Model
 
-> **Phase 8A (`feature/api-binding`):** Room is now version 2: the API's synced tables with a `version` each (habits, habit_entries by local date, routines, routine_items by rank, routine_checks, goals, goal_progress per window, account_settings), the `pending_mutations` outbox and `sync_state`. No foreign keys; `@Upsert` instead of `REPLACE`. The `reminders` and `habit_completions` tables are gone. See [PHASE_8A_SUMMARY.md](PHASE_8A_SUMMARY.md) and [BACKEND_INTEGRATION.md](BACKEND_INTEGRATION.md). The text below describes the v1 app on `main`.
+> **Phase 8A (`feature/api-binding`):** Room is now version 2: the API's synced tables with a `version` each (habits, habit_entries by local date, routines, routine_items by rank, routine_checks, goals, goal_progress per window, account_settings), the `pending_mutations` outbox and `sync_state`. No foreign keys; `@Upsert` instead of `REPLACE`. The `reminders` and `habit_completions` tables are gone. Phase 8B: version 3 adds `read_models` (the server's computed answers + ETags) and drops `achievements` (a real migration, `core/database/Migrations.kt`). See [PHASE_8A_SUMMARY.md](PHASE_8A_SUMMARY.md) and [BACKEND_INTEGRATION.md](BACKEND_INTEGRATION.md). The text below describes the v1 app on `main`.
 
 Momentum stores product data in Room and lightweight user preferences in DataStore.
 

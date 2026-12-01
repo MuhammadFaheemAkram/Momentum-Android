@@ -9,6 +9,8 @@ data class Goal(
     val currentCount: Int,
     val dueDateEpochDay: Long?,
     val completed: Boolean,
+    /** Phase 8B: false = counted by the SERVER from check-ins (HABIT / ALL_HABITS goals): no +/-. */
+    val isManual: Boolean = true,
 )
 
 enum class GoalPeriod {

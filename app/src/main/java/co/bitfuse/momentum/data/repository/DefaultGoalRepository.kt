@@ -2,9 +2,11 @@ package co.bitfuse.momentum.data.repository
 
 import co.bitfuse.momentum.core.common.AppClock
 import co.bitfuse.momentum.core.database.dao.GoalDao
-import co.bitfuse.momentum.core.database.dao.HabitDao
 import co.bitfuse.momentum.core.database.entity.GoalEntity
 import co.bitfuse.momentum.core.database.entity.GoalProgressEntity
+import co.bitfuse.momentum.core.network.dto.GoalProgressHolderDto
+import co.bitfuse.momentum.core.readmodel.ReadModelKeys
+import co.bitfuse.momentum.core.readmodel.ReadModelStore
 import co.bitfuse.momentum.core.sync.Mutations
 import co.bitfuse.momentum.core.sync.SyncCodecs
 import co.bitfuse.momentum.core.sync.SyncEntity
@@ -14,6 +16,7 @@ import co.bitfuse.momentum.domain.repository.GoalRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.builtins.ListSerializer
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
@@ -25,14 +28,17 @@ import javax.inject.Inject
  * goal_progress rows keyed by the window's first day. A new week has no row
  * yet, so the count starts at 0 by itself: no reset job (v1's counter never reset).
  *
+ * Phase 8B: goals that COUNT CHECK-INS (HABIT / ALL_HABITS) show the server's
+ * progress (GET /goals, cached), and have no +/- (isManual = false).
+ *
  * "+1" stores the NEW total with the old one as `base`: the server adds the
  * difference to its own total, so +1 on two offline phones gives +2, not +1
  * (backend Phase 5's add_increments).
  */
 class DefaultGoalRepository @Inject constructor(
     private val goalDao: GoalDao,
-    private val habitDao: HabitDao,
     private val writer: LocalWriter,
+    private val readModels: ReadModelStore,
     private val clock: AppClock,
 ) : GoalRepository {
 
@@ -40,21 +46,24 @@ class DefaultGoalRepository @Inject constructor(
         combine(
             goalDao.observeGoals(),
             goalDao.observeProgress(),
-            habitDao.observeEntries(),
             goalDao.observeAccountSettings(),
-        ) { goals, progress, entries, settings ->
+            readModels.observe(ReadModelKeys.GOALS, ListSerializer(GoalProgressHolderDto.serializer())),
+        ) { goals, progress, settings, serverGoals ->
             val weekStart = settings?.weekStart ?: MONDAY
             val today = clock.today()
+            val serverProgress = serverGoals.orEmpty().associate { it.id to it.progress }
             goals.map { goal ->
                 val (start, end) = window(goal.period, today, weekStart)
-                val count = when (goal.mode) {
-                    // Counted from check-ins (goals made on another device or in Swagger).
-                    // An approximation until 8B shows the server's own progress.
-                    "HABIT" -> entries.count { it.habitId == goal.habitId && it.status == "DONE" && it.localDate.inWindow(start, end) }
-                    "ALL_HABITS" -> entries.count { it.status == "DONE" && it.localDate.inWindow(start, end) }
-                    else -> progress.firstOrNull { it.goalId == goal.id && it.periodStart == start.toString() }?.count ?: 0
+                val manual = goal.mode == "MANUAL"
+                val count = if (manual) {
+                    // MANUAL: the phone's own count (synced, offline-first) for this window.
+                    progress.firstOrNull { it.goalId == goal.id && it.periodStart == start.toString() }?.count ?: 0
+                } else {
+                    // HABIT / ALL_HABITS (Phase 8B): the SERVER counts the check-ins with its rules
+                    // (8A approximated it on the phone). Only if it's for the same window.
+                    serverProgress[goal.id]?.takeIf { it.periodStart == start.toString() }?.count ?: 0
                 }
-                goal.toDomain(count, end)
+                goal.toDomain(count, end).copy(isManual = manual)
             }
         }
 
@@ -128,7 +137,5 @@ class DefaultGoalRepository @Inject constructor(
             else -> day.withDayOfMonth(1) to day.with(TemporalAdjusters.lastDayOfMonth())
         }
 
-        private fun String.inWindow(start: LocalDate, end: LocalDate): Boolean =
-            this >= start.toString() && this <= end.toString()
     }
 }

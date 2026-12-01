@@ -58,7 +58,13 @@ class RoomSyncStoreTest {
         database = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), MomentumDatabase::class.java).build()
         store = RoomSyncStore(database, json)
         val writer = LocalWriter(database, scheduler, clock, Dispatchers.IO)
-        habits = DefaultHabitRepository(database.habitDao(), writer, clock)
+        val noRefresher = object : co.bitfuse.momentum.core.readmodel.ReadModelRefresher {
+            override suspend fun refreshAfterSync() {}
+            override suspend fun refreshCalendar(habitId: String) = false
+            override suspend fun refreshNotifications() = false
+        }
+        val readModels = co.bitfuse.momentum.core.readmodel.ReadModelStore(database, json, clock)
+        habits = DefaultHabitRepository(database.habitDao(), writer, readModels, noRefresher, clock)
         checkIns = DefaultCompletionRepository(database.habitDao(), writer, clock)
     }
 

@@ -1,0 +1,59 @@
+[
+  {
+    "id": "ead57818-4737-524b-984b-2ae9dc275eab",
+    "title": "Complete 5 habits today",
+    "description": "",
+    "period": "DAILY",
+    "targetCount": 5,
+    "mode": "ALL_HABITS",
+    "habitId": null,
+    "version": 61,
+    "createdAt": "2026-12-01T05:35:22.640321Z",
+    "updatedAt": "2026-12-01T05:35:22.640321Z",
+    "progress": {
+      "periodStart": "2026-12-01",
+      "periodEnd": "2026-12-01",
+      "count": 2,
+      "target": 5,
+      "completed": false
+    }
+  },
+  {
+    "id": "030aec5d-4d85-519f-934e-62ce378105a0",
+    "title": "Work out 4 times this week",
+    "description": "",
+    "period": "WEEKLY",
+    "targetCount": 4,
+    "mode": "HABIT",
+    "habitId": "1b5850f7-da33-521d-be80-a8f084d37532",
+    "version": 62,
+    "createdAt": "2026-12-01T05:35:22.644570Z",
+    "updatedAt": "2026-12-01T05:35:22.644570Z",
+    "progress": {
+      "periodStart": "2026-11-30",
+      "periodEnd": "2026-12-06",
+      "count": 2,
+      "target": 4,
+      "completed": false
+    }
+  },
+  {
+    "id": "964dd576-c36e-5099-888d-22a1093c5d6a",
+    "title": "Read 12 books this month",
+    "description": "",
+    "period": "MONTHLY",
+    "targetCount": 12,
+    "mode": "MANUAL",
+    "habitId": null,
+    "version": 63,
+    "createdAt": "2026-12-01T05:35:22.646327Z",
+    "updatedAt": "2026-12-01T05:35:22.646327Z",
+    "progress": {
+      "periodStart": "2026-12-01",
+      "periodEnd": "2026-12-31",
+      "count": 7,
+      "target": 12,
+      "completed": false
+    }
+  }
+]

@@ -1,0 +1,244 @@
+{
+  "habitId": "1b5850f7-da33-521d-be80-a8f084d37532",
+  "start": "2026-10-26",
+  "end": "2026-12-06",
+  "days": [
+    {
+      "date": "2026-10-26",
+      "state": "BEFORE_START",
+      "count": 0
+    },
+    {
+      "date": "2026-10-27",
+      "state": "BEFORE_START",
+      "count": 0
+    },
+    {
+      "date": "2026-10-28",
+      "state": "BEFORE_START",
+      "count": 0
+    },
+    {
+      "date": "2026-10-29",
+      "state": "BEFORE_START",
+      "count": 0
+    },
+    {
+      "date": "2026-10-30",
+      "state": "BEFORE_START",
+      "count": 0
+    },
+    {
+      "date": "2026-10-31",
+      "state": "BEFORE_START",
+      "count": 0
+    },
+    {
+      "date": "2026-11-01",
+      "state": "NOT_DUE",
+      "count": 0
+    },
+    {
+      "date": "2026-11-02",
+      "state": "MISSED",
+      "count": 0
+    },
+    {
+      "date": "2026-11-03",
+      "state": "NOT_DUE",
+      "count": 0
+    },
+    {
+      "date": "2026-11-04",
+      "state": "MISSED",
+      "count": 0
+    },
+    {
+      "date": "2026-11-05",
+      "state": "NOT_DUE",
+      "count": 0
+    },
+    {
+      "date": "2026-11-06",
+      "state": "MISSED",
+      "count": 0
+    },
+    {
+      "date": "2026-11-07",
+      "state": "NOT_DUE",
+      "count": 0
+    },
+    {
+      "date": "2026-11-08",
+      "state": "NOT_DUE",
+      "count": 0
+    },
+    {
+      "date": "2026-11-09",
+      "state": "MISSED",
+      "count": 0
+    },
+    {
+      "date": "2026-11-10",
+      "state": "NOT_DUE",
+      "count": 0
+    },
+    {
+      "date": "2026-11-11",
+      "state": "MISSED",
+      "count": 0
+    },
+    {
+      "date": "2026-11-12",
+      "state": "NOT_DUE",
+      "count": 0
+    },
+    {
+      "date": "2026-11-13",
+      "state": "MISSED",
+      "count": 0
+    },
+    {
+      "date": "2026-11-14",
+      "state": "NOT_DUE",
+      "count": 0
+    },
+    {
+      "date": "2026-11-15",
+      "state": "NOT_DUE",
+      "count": 0
+    },
+    {
+      "date": "2026-11-16",
+      "state": "MISSED",
+      "count": 0
+    },
+    {
+      "date": "2026-11-17",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-18",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-19",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-20",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-21",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-22",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-23",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-24",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-25",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-26",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-27",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-28",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-29",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-11-30",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-12-01",
+      "state": "DONE",
+      "count": 1
+    },
+    {
+      "date": "2026-12-02",
+      "state": "FUTURE",
+      "count": 0
+    },
+    {
+      "date": "2026-12-03",
+      "state": "FUTURE",
+      "count": 0
+    },
+    {
+      "date": "2026-12-04",
+      "state": "FUTURE",
+      "count": 0
+    },
+    {
+      "date": "2026-12-05",
+      "state": "FUTURE",
+      "count": 0
+    },
+    {
+      "date": "2026-12-06",
+      "state": "FUTURE",
+      "count": 0
+    }
+  ],
+  "weeks": [
+    {
+      "weekStart": "2026-10-26",
+      "completions": 0
+    },
+    {
+      "weekStart": "2026-11-02",
+      "completions": 0
+    },
+    {
+      "weekStart": "2026-11-09",
+      "completions": 0
+    },
+    {
+      "weekStart": "2026-11-16",
+      "completions": 6
+    },
+    {
+      "weekStart": "2026-11-23",
+      "completions": 7
+    },
+    {
+      "weekStart": "2026-11-30",
+      "completions": 2
+    }
+  ],
+  "totalCompletions": 15
+}
