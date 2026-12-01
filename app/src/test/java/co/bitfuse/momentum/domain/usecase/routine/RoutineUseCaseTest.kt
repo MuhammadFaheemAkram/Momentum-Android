@@ -77,5 +77,4 @@ private class FakeRoutineRepository : RoutineRepository {
 
     override suspend fun deleteRoutine(id: String) = Unit
 
-    override suspend fun syncRoutines() = Unit
 }

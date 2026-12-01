@@ -8,5 +8,4 @@ interface GoalRepository {
     suspend fun upsertGoal(goal: Goal)
     suspend fun updateGoalProgress(id: String, currentCount: Int)
     suspend fun deleteGoal(id: String)
-    suspend fun syncGoals()
 }

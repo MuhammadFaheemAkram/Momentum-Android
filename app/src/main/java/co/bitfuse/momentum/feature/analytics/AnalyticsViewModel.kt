@@ -6,7 +6,7 @@ import co.bitfuse.momentum.domain.model.AnalyticsReport
 import co.bitfuse.momentum.domain.model.WeeklyProgress
 import co.bitfuse.momentum.domain.usecase.analytics.GenerateWeeklyReportTextUseCase
 import co.bitfuse.momentum.domain.usecase.analytics.ObserveAnalyticsUseCase
-import co.bitfuse.momentum.domain.usecase.demo.SeedDemoDataUseCase
+import co.bitfuse.momentum.domain.usecase.sync.RequestSyncUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,7 +44,7 @@ data class WeeklyProgressUiModel(
 class AnalyticsViewModel @Inject constructor(
     observeAnalytics: ObserveAnalyticsUseCase,
     private val generateWeeklyReportText: GenerateWeeklyReportTextUseCase,
-    private val seedDemoData: SeedDemoDataUseCase,
+    private val requestSync: RequestSyncUseCase,
 ) : ViewModel() {
     private val controls = MutableStateFlow(AnalyticsControls())
 
@@ -53,7 +53,7 @@ class AnalyticsViewModel @Inject constructor(
         controls,
     ) { report, controls ->
         AnalyticsUiState(
-            isLoading = controls.isSeeding,
+            isLoading = controls.isStarting,
             report = report.toUiModel(generateWeeklyReportText(report)),
             errorMessage = controls.errorMessage,
         )
@@ -65,24 +65,24 @@ class AnalyticsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            runCatching { seedDemoData() }
+            runCatching { requestSync() } // Phase 8A: the screen shows Room at once; a sync refreshes it
                 .onFailure { throwable ->
                     controls.update {
                         it.copy(
-                            isSeeding = false,
+                            isStarting = false,
                             errorMessage = throwable.message ?: "Unable to load analytics.",
                         )
                     }
                 }
                 .onSuccess {
-                    controls.update { it.copy(isSeeding = false, errorMessage = null) }
+                    controls.update { it.copy(isStarting = false, errorMessage = null) }
                 }
         }
     }
 }
 
 private data class AnalyticsControls(
-    val isSeeding: Boolean = true,
+    val isStarting: Boolean = true,
     val errorMessage: String? = null,
 )
 

@@ -1,42 +1,45 @@
 package co.bitfuse.momentum.core.database.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
+import co.bitfuse.momentum.core.database.entity.AccountSettingsEntity
 import co.bitfuse.momentum.core.database.entity.GoalEntity
+import co.bitfuse.momentum.core.database.entity.GoalProgressEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Goals, their per-window progress, and the account settings row (Room v2, Phase 8A). */
 @Dao
 interface GoalDao {
-    @Query("SELECT * FROM goals WHERE isArchived = 0 ORDER BY dueDateEpochDay ASC, title ASC")
+    @Query("SELECT * FROM goals ORDER BY title ASC")
     fun observeGoals(): Flow<List<GoalEntity>>
 
-    @Query("SELECT * FROM goals WHERE id = :goalId LIMIT 1")
-    suspend fun getGoal(goalId: String): GoalEntity?
+    @Query("SELECT * FROM goal_progress")
+    fun observeProgress(): Flow<List<GoalProgressEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Query("SELECT * FROM goals WHERE id = :id LIMIT 1")
+    suspend fun getGoal(id: String): GoalEntity?
+
+    @Query("SELECT * FROM goal_progress WHERE goalId = :goalId AND periodStart = :periodStart LIMIT 1")
+    suspend fun getProgress(goalId: String, periodStart: String): GoalProgressEntity?
+
+    @Upsert
     suspend fun upsertGoal(goal: GoalEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertGoals(goals: List<GoalEntity>)
+    @Upsert
+    suspend fun upsertProgress(progress: GoalProgressEntity)
 
-    @Query(
-        """
-        UPDATE goals
-        SET currentCount = :currentCount,
-            completed = :completed,
-            updatedAt = :updatedAt
-        WHERE id = :goalId
-        """,
-    )
-    suspend fun updateProgress(
-        goalId: String,
-        currentCount: Int,
-        completed: Boolean,
-        updatedAt: Long,
-    )
+    @Query("DELETE FROM goals WHERE id = :id")
+    suspend fun deleteGoal(id: String)
 
-    @Query("DELETE FROM goals WHERE id = :goalId")
-    suspend fun deleteGoal(goalId: String)
+    @Query("DELETE FROM goal_progress WHERE goalId = :goalId AND periodStart = :periodStart")
+    suspend fun deleteProgress(goalId: String, periodStart: String)
+
+    // ------------------------------------------------- account settings (server's)
+
+    @Query("SELECT * FROM account_settings WHERE id = 1")
+    fun observeAccountSettings(): Flow<AccountSettingsEntity?>
+
+    @Upsert
+    suspend fun upsertAccountSettings(settings: AccountSettingsEntity)
 }

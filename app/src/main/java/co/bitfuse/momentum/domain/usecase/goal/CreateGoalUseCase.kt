@@ -16,7 +16,7 @@ class CreateGoalUseCase @Inject constructor(
             return Result.failure(IllegalArgumentException(validation.firstError()))
         }
 
-        val id = "goal_${UUID.randomUUID()}"
+        val id = UUID.randomUUID().toString() // Phase 8A: a plain UUID, made offline
         goalRepository.upsertGoal(
             Goal(
                 id = id,

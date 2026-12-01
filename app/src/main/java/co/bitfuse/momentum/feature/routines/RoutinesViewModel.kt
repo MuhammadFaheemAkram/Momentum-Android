@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.bitfuse.momentum.domain.model.Routine
 import co.bitfuse.momentum.domain.model.RoutineItem
 import co.bitfuse.momentum.domain.model.RoutinePeriod
-import co.bitfuse.momentum.domain.usecase.demo.SeedDemoDataUseCase
+import co.bitfuse.momentum.domain.usecase.sync.RequestSyncUseCase
 import co.bitfuse.momentum.domain.usecase.routine.CreateRoutineUseCase
 import co.bitfuse.momentum.domain.usecase.routine.DeleteRoutineUseCase
 import co.bitfuse.momentum.domain.usecase.routine.MoveDirection
@@ -68,7 +68,7 @@ class RoutinesViewModel @Inject constructor(
     private val moveRoutineItem: MoveRoutineItemUseCase,
     private val toggleRoutineItem: ToggleRoutineItemUseCase,
     private val updateRoutine: UpdateRoutineUseCase,
-    private val seedDemoData: SeedDemoDataUseCase,
+    private val requestSync: RequestSyncUseCase,
 ) : ViewModel() {
     private val controls = MutableStateFlow(RoutinesControls())
     private var latestRoutines: List<Routine> = emptyList()
@@ -79,7 +79,7 @@ class RoutinesViewModel @Inject constructor(
         controls,
     ) { routines, controls ->
         RoutinesUiState(
-            isLoading = controls.isSeeding,
+            isLoading = controls.isStarting,
             routines = routines.map { it.toUiModel() },
             form = controls.form,
             errorMessage = controls.errorMessage,
@@ -92,17 +92,17 @@ class RoutinesViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            runCatching { seedDemoData() }
+            runCatching { requestSync() } // Phase 8A: the screen shows Room at once; a sync refreshes it
                 .onFailure { throwable ->
                     controls.update {
                         it.copy(
-                            isSeeding = false,
+                            isStarting = false,
                             errorMessage = throwable.message ?: "Unable to load routines.",
                         )
                     }
                 }
                 .onSuccess {
-                    controls.update { it.copy(isSeeding = false, errorMessage = null) }
+                    controls.update { it.copy(isStarting = false, errorMessage = null) }
                 }
         }
     }
@@ -221,7 +221,7 @@ class RoutinesViewModel @Inject constructor(
 }
 
 private data class RoutinesControls(
-    val isSeeding: Boolean = true,
+    val isStarting: Boolean = true,
     val form: RoutineFormUiState = RoutineFormUiState(),
     val errorMessage: String? = null,
 )

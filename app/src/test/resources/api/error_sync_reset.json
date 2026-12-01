@@ -1,0 +1,5 @@
+{
+  "detail": "`since` (1000000000) is ahead of this server (11). Discard the local sync state and start from 0.",
+  "code": "SYNC_RESET_REQUIRED",
+  "requestId": "7862784e45a24dacbe976691bb6f91d4"
+}

@@ -17,7 +17,7 @@ class CreateHabitUseCase @Inject constructor(
             return Result.failure(IllegalArgumentException(validation.firstError()))
         }
 
-        val id = "habit_${UUID.randomUUID()}"
+        val id = UUID.randomUUID().toString() // Phase 8A: a plain UUID, made offline (the API needs UUIDs)
         habitRepository.upsertHabit(
             Habit(
                 id = id,

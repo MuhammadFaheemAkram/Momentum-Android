@@ -5,10 +5,9 @@ import androidx.room.Room
 import co.bitfuse.momentum.core.database.MomentumDatabase
 import co.bitfuse.momentum.core.database.dao.AchievementDao
 import co.bitfuse.momentum.core.database.dao.GoalDao
-import co.bitfuse.momentum.core.database.dao.HabitCompletionDao
 import co.bitfuse.momentum.core.database.dao.HabitDao
-import co.bitfuse.momentum.core.database.dao.ReminderDao
 import co.bitfuse.momentum.core.database.dao.RoutineDao
+import co.bitfuse.momentum.core.database.dao.SyncDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -28,14 +27,17 @@ object DatabaseModule {
             context,
             MomentumDatabase::class.java,
             "momentum.db",
-        ).build()
+        )
+            // Phase 8A: v1 -> v2 drops and recreates the tables. v1 only ever
+            // held the fake API's demo data; the real data now lives on the
+            // server and is downloaded at login. (Once real users have v2 data,
+            // every later change needs a real Migration: the outbox may hold
+            // edits that exist nowhere else.)
+            .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
+            .build()
 
     @Provides
     fun provideHabitDao(database: MomentumDatabase): HabitDao = database.habitDao()
-
-    @Provides
-    fun provideHabitCompletionDao(database: MomentumDatabase): HabitCompletionDao =
-        database.habitCompletionDao()
 
     @Provides
     fun provideRoutineDao(database: MomentumDatabase): RoutineDao = database.routineDao()
@@ -47,5 +49,5 @@ object DatabaseModule {
     fun provideAchievementDao(database: MomentumDatabase): AchievementDao = database.achievementDao()
 
     @Provides
-    fun provideReminderDao(database: MomentumDatabase): ReminderDao = database.reminderDao()
+    fun provideSyncDao(database: MomentumDatabase): SyncDao = database.syncDao()
 }

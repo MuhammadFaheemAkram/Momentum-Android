@@ -7,6 +7,5 @@ interface ReminderScheduler {
     fun cancelHabitReminder(reminderId: String)
     fun scheduleDailySummary()
     fun scheduleAchievementChecks()
-    fun scheduleFakeCloudSync()
     fun cancelAll()
 }

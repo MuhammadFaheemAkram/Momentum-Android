@@ -1,42 +1,53 @@
 package co.bitfuse.momentum.core.database.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
+import androidx.room.Upsert
+import co.bitfuse.momentum.core.database.entity.RoutineCheckEntity
 import co.bitfuse.momentum.core.database.entity.RoutineEntity
 import co.bitfuse.momentum.core.database.entity.RoutineItemEntity
-import co.bitfuse.momentum.core.database.relation.RoutineWithItems
 import kotlinx.coroutines.flow.Flow
 
+/** Routines, their items and the per-day ticks (Room v2, Phase 8A). */
 @Dao
-abstract class RoutineDao {
-    @Transaction
+interface RoutineDao {
     @Query("SELECT * FROM routines ORDER BY period ASC, title ASC")
-    abstract fun observeRoutinesWithItems(): Flow<List<RoutineWithItems>>
+    fun observeRoutines(): Flow<List<RoutineEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun upsertRoutine(routine: RoutineEntity)
+    /**
+     * Ordered by rank with BINARY collation (byte order, SQLite's default for
+     * `=`/`ORDER BY` on TEXT), the same order as the server's COLLATE "C".
+     */
+    @Query("SELECT * FROM routine_items ORDER BY routineId ASC, rank ASC")
+    fun observeItems(): Flow<List<RoutineItemEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract suspend fun upsertRoutineItems(items: List<RoutineItemEntity>)
+    @Query("SELECT * FROM routine_checks WHERE localDate = :localDate")
+    fun observeChecksOn(localDate: String): Flow<List<RoutineCheckEntity>>
 
-    @Query("DELETE FROM routine_items WHERE routineId = :routineId")
-    abstract suspend fun deleteItemsForRoutine(routineId: String)
+    @Query("SELECT * FROM routines WHERE id = :id LIMIT 1")
+    suspend fun getRoutine(id: String): RoutineEntity?
 
-    @Query("DELETE FROM routines WHERE id = :routineId")
-    abstract suspend fun deleteRoutine(routineId: String)
+    @Query("SELECT * FROM routine_items WHERE routineId = :routineId ORDER BY rank ASC")
+    suspend fun getItems(routineId: String): List<RoutineItemEntity>
 
-    @Transaction
-    open suspend fun upsertRoutineWithItems(
-        routine: RoutineEntity,
-        items: List<RoutineItemEntity>,
-    ) {
-        upsertRoutine(routine)
-        deleteItemsForRoutine(routine.id)
-        if (items.isNotEmpty()) {
-            upsertRoutineItems(items)
-        }
-    }
+    @Query("SELECT * FROM routine_checks WHERE itemId = :itemId AND localDate = :localDate LIMIT 1")
+    suspend fun getCheck(itemId: String, localDate: String): RoutineCheckEntity?
+
+    @Upsert
+    suspend fun upsertRoutine(routine: RoutineEntity)
+
+    @Upsert
+    suspend fun upsertItem(item: RoutineItemEntity)
+
+    @Upsert
+    suspend fun upsertCheck(check: RoutineCheckEntity)
+
+    @Query("DELETE FROM routines WHERE id = :id")
+    suspend fun deleteRoutine(id: String)
+
+    @Query("DELETE FROM routine_items WHERE id = :id")
+    suspend fun deleteItem(id: String)
+
+    @Query("DELETE FROM routine_checks WHERE itemId = :itemId AND localDate = :localDate")
+    suspend fun deleteCheck(itemId: String, localDate: String)
 }

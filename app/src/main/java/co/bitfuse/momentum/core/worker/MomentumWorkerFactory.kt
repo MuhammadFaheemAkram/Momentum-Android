@@ -5,7 +5,8 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import co.bitfuse.momentum.core.notification.MomentumNotificationService
-import co.bitfuse.momentum.data.repository.DemoDataSeeder
+import co.bitfuse.momentum.core.sync.SyncEngine
+import co.bitfuse.momentum.core.sync.SyncWorker
 import co.bitfuse.momentum.domain.repository.AchievementRepository
 import co.bitfuse.momentum.domain.repository.AnalyticsRepository
 import co.bitfuse.momentum.domain.repository.CompletionRepository
@@ -26,7 +27,9 @@ class MomentumWorkerFactory @Inject constructor(
     private val achievementRepository: AchievementRepository,
     private val evaluateAchievementRules: EvaluateAchievementRulesUseCase,
     private val calculateConsistencyScore: CalculateConsistencyScoreUseCase,
-    private val demoDataSeeder: DemoDataSeeder,
+    // Phase 8A: a Provider, not the engine itself. The engine needs the network
+    // stack, and WorkManager creates this factory very early (app start).
+    private val syncEngine: javax.inject.Provider<SyncEngine>,
 ) : WorkerFactory() {
     override fun createWorker(
         appContext: Context,
@@ -59,10 +62,10 @@ class MomentumWorkerFactory @Inject constructor(
                 calculateConsistencyScore = calculateConsistencyScore,
             )
 
-            FakeCloudSyncWorker::class.java.name -> FakeCloudSyncWorker(
+            SyncWorker::class.java.name -> SyncWorker(
                 appContext = appContext,
                 params = workerParameters,
-                demoDataSeeder = demoDataSeeder,
+                syncEngine = syncEngine.get(),
             )
 
             else -> null

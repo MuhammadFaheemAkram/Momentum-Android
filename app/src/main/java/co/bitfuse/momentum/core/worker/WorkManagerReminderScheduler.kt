@@ -76,25 +76,9 @@ class WorkManagerReminderScheduler @Inject constructor(
         )
     }
 
-    override fun scheduleFakeCloudSync() {
-        val request = PeriodicWorkRequestBuilder<FakeCloudSyncWorker>(12, TimeUnit.HOURS)
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .build(),
-            )
-            .build()
-        workManager.enqueueUniquePeriodicWork(
-            WorkNames.FAKE_CLOUD_SYNC,
-            ExistingPeriodicWorkPolicy.REPLACE,
-            request,
-        )
-    }
-
     override fun cancelAll() {
         workManager.cancelUniqueWork(WorkNames.DAILY_SUMMARY)
         workManager.cancelUniqueWork(WorkNames.ACHIEVEMENT_CHECK)
-        workManager.cancelUniqueWork(WorkNames.FAKE_CLOUD_SYNC)
         workManager.cancelAllWorkByTag(WorkNames.TAG_REMINDER)
     }
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
@@ -15,13 +16,16 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -109,17 +113,46 @@ fun SettingsScreen(
             }
         }
         item {
-            SectionHeader(title = "Maintenance")
+            SectionHeader(title = "Account and sync")
             MomentumCard {
+                // Phase 8A: the real sync (replaces the "backup simulation").
                 TimelineRow(
-                    title = "Backup simulation",
-                    supportingText = "Fake cloud sync status: ${state.backupStatus}",
+                    title = "Sync",
+                    supportingText = state.syncLabel,
                     icon = Icons.Filled.CloudSync,
                 )
-                Button(onClick = viewModel::runBackupSimulation) {
-                    Icon(imageVector = Icons.Filled.CloudSync, contentDescription = null)
-                    Text("Schedule backup")
+                state.sync.lastError?.let { error ->
+                    Text(text = error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = viewModel::syncNow) {
+                        Icon(imageVector = Icons.Filled.CloudSync, contentDescription = null)
+                        Text("Sync now")
+                    }
+                    OutlinedButton(onClick = viewModel::requestLogout, enabled = !state.isLoggingOut) {
+                        Icon(imageVector = Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                        Text(if (state.isLoggingOut) "Logging out..." else "Log out")
+                    }
+                }
+            }
+            if (state.confirmLogout) {
+                AlertDialog(
+                    onDismissRequest = viewModel::dismissLogout,
+                    title = { Text("Log out?") },
+                    text = {
+                        Text(
+                            "${state.syncLabel}. Logging out tries one last sync; anything it can't send " +
+                                "(no network) is lost from this phone.",
+                        )
+                    },
+                    confirmButton = { TextButton(onClick = viewModel::confirmLogout) { Text("Log out") } },
+                    dismissButton = { TextButton(onClick = viewModel::dismissLogout) { Text("Stay") } },
+                )
+            }
+        }
+        item {
+            SectionHeader(title = "Maintenance")
+            MomentumCard {
                 TimelineRow(
                     title = "Reset progress",
                     supportingText = "Reserved for a confirmed destructive flow in a later polish pass.",
@@ -130,7 +163,7 @@ fun SettingsScreen(
                     supportingText = "Open-source Android habit and productivity sample.",
                     icon = Icons.Filled.Info,
                 )
-                AssistChip(onClick = {}, label = { Text("Version 1.0 Phase 6") })
+                AssistChip(onClick = {}, label = { Text("Version 1.0 Phase 8A") })
             }
         }
     }

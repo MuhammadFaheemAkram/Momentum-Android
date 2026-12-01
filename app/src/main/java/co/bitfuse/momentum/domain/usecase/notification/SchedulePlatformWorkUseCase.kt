@@ -9,6 +9,5 @@ class SchedulePlatformWorkUseCase @Inject constructor(
     operator fun invoke() {
         reminderScheduler.scheduleDailySummary()
         reminderScheduler.scheduleAchievementChecks()
-        reminderScheduler.scheduleFakeCloudSync()
     }
 }

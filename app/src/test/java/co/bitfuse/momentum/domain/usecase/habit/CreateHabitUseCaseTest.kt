@@ -65,6 +65,8 @@ class CreateHabitUseCaseTest {
 
 private object FixedClock : AppClock {
     override fun currentTimeMillis(): Long = 42L * 86_400_000L
+    // Phase 8A: "today" now depends on the zone; pin it so the test doesn't depend on the Mac's.
+    override fun zone(): java.time.ZoneId = java.time.ZoneOffset.UTC
 }
 
 private class FakeHabitRepository : HabitRepository {
@@ -89,5 +91,4 @@ private class FakeHabitRepository : HabitRepository {
         habits.value = habits.value.filterNot { it.id == id }
     }
 
-    override suspend fun syncHabits() = Unit
 }

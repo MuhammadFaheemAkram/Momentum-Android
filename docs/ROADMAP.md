@@ -27,9 +27,8 @@ The original seven implementation phases are complete. These are realistic follo
 
 ## Data and Sync
 
-- Implement Retrofit behind `HabitApiService` without exposing network models to UI code.
-- Add authentication, sync metadata, retry policy, and deterministic conflict resolution.
-- Treat sync as reconciliation rather than repeatedly inserting fixed demo records.
+- ✅ Phase 8A: Retrofit, authentication, version + outbox sync metadata, WorkManager retries, and conflict resolution on the server (field-level merge). See [PHASE_8A_SUMMARY.md](PHASE_8A_SUMMARY.md).
+- Phase 8B: the server's read models (dashboard, analytics, stats, achievements) cached for offline; settings sync.
 - Add paging only if real data volume makes it necessary.
 
 ## Architecture and Delivery

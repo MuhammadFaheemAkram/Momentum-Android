@@ -1,0 +1,157 @@
+{
+  "changes": [
+    {
+      "entity": "SETTINGS",
+      "version": 1,
+      "deleted": false,
+      "key": {},
+      "record": {
+        "timeZone": "Asia/Karachi",
+        "weekStart": 1,
+        "notificationsEnabled": true,
+        "dailySummaryEnabled": true,
+        "dailySummaryTime": "21:00",
+        "version": 1,
+        "updatedAt": "2026-12-01T06:30:59.295462Z"
+      }
+    },
+    {
+      "entity": "HABIT",
+      "version": 2,
+      "deleted": false,
+      "key": {
+        "id": "6a0e3fe5-6874-404d-876c-06fc034ec42a"
+      },
+      "record": {
+        "id": "6a0e3fe5-6874-404d-876c-06fc034ec42a",
+        "title": "Drink water",
+        "description": "",
+        "category": "HEALTH",
+        "schedule": {
+          "kind": "WEEKDAYS",
+          "weekdays": [
+            1,
+            3,
+            5
+          ]
+        },
+        "targetPerDay": 8,
+        "color": "#047C7A",
+        "icon": "favorite",
+        "reminderEnabled": true,
+        "reminderTime": "07:30",
+        "startDate": "2026-11-01",
+        "isArchived": false,
+        "archivedAt": null,
+        "version": 2,
+        "createdAt": "2026-12-01T06:30:59.390045Z",
+        "updatedAt": "2026-12-01T06:30:59.390045Z"
+      }
+    },
+    {
+      "entity": "HABIT_ENTRY",
+      "version": 3,
+      "deleted": false,
+      "key": {
+        "habitId": "6a0e3fe5-6874-404d-876c-06fc034ec42a",
+        "localDate": "2026-11-30"
+      },
+      "record": {
+        "habitId": "6a0e3fe5-6874-404d-876c-06fc034ec42a",
+        "localDate": "2026-11-30",
+        "status": "DONE",
+        "count": 8,
+        "note": "",
+        "version": 3,
+        "updatedAt": "2026-12-01T06:30:59.390045Z"
+      }
+    },
+    {
+      "entity": "ROUTINE",
+      "version": 4,
+      "deleted": false,
+      "key": {
+        "id": "c37dc22c-c9a8-4d77-aee3-0a3711ceeaa2"
+      },
+      "record": {
+        "id": "c37dc22c-c9a8-4d77-aee3-0a3711ceeaa2",
+        "title": "Morning",
+        "description": "",
+        "period": "MORNING",
+        "version": 4,
+        "createdAt": "2026-12-01T06:30:59.390045Z",
+        "updatedAt": "2026-12-01T06:30:59.390045Z"
+      }
+    },
+    {
+      "entity": "ROUTINE_ITEM",
+      "version": 5,
+      "deleted": false,
+      "key": {
+        "id": "f331c48d-dfc6-455f-82a7-f3ccc0aa0783"
+      },
+      "record": {
+        "id": "f331c48d-dfc6-455f-82a7-f3ccc0aa0783",
+        "routineId": "c37dc22c-c9a8-4d77-aee3-0a3711ceeaa2",
+        "title": "Make the bed",
+        "rank": "V",
+        "linkedHabitId": null,
+        "version": 5,
+        "updatedAt": "2026-12-01T06:30:59.390045Z"
+      }
+    },
+    {
+      "entity": "ROUTINE_CHECK",
+      "version": 6,
+      "deleted": false,
+      "key": {
+        "itemId": "f331c48d-dfc6-455f-82a7-f3ccc0aa0783",
+        "localDate": "2026-11-30"
+      },
+      "record": {
+        "itemId": "f331c48d-dfc6-455f-82a7-f3ccc0aa0783",
+        "localDate": "2026-11-30",
+        "version": 6,
+        "updatedAt": "2026-12-01T06:30:59.390045Z"
+      }
+    },
+    {
+      "entity": "GOAL",
+      "version": 7,
+      "deleted": false,
+      "key": {
+        "id": "e71aea73-9d70-4379-a8bd-a433b370d76b"
+      },
+      "record": {
+        "id": "e71aea73-9d70-4379-a8bd-a433b370d76b",
+        "title": "Read books",
+        "description": "",
+        "period": "MONTHLY",
+        "targetCount": 4,
+        "mode": "MANUAL",
+        "habitId": null,
+        "version": 7,
+        "createdAt": "2026-12-01T06:30:59.390045Z",
+        "updatedAt": "2026-12-01T06:30:59.390045Z"
+      }
+    },
+    {
+      "entity": "GOAL_PROGRESS",
+      "version": 8,
+      "deleted": false,
+      "key": {
+        "goalId": "e71aea73-9d70-4379-a8bd-a433b370d76b",
+        "periodStart": "2026-11-01"
+      },
+      "record": {
+        "goalId": "e71aea73-9d70-4379-a8bd-a433b370d76b",
+        "periodStart": "2026-11-01",
+        "count": 1,
+        "version": 8,
+        "updatedAt": "2026-12-01T06:30:59.390045Z"
+      }
+    }
+  ],
+  "nextSince": 8,
+  "hasMore": false
+}

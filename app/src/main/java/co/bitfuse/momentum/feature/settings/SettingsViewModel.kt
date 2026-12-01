@@ -2,7 +2,6 @@ package co.bitfuse.momentum.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import co.bitfuse.momentum.core.worker.ReminderScheduler
 import co.bitfuse.momentum.domain.model.UserSettings
 import co.bitfuse.momentum.domain.usecase.notification.CancelPlatformWorkUseCase
 import co.bitfuse.momentum.domain.usecase.notification.ScheduleEnabledRemindersUseCase
@@ -12,6 +11,10 @@ import co.bitfuse.momentum.domain.usecase.settings.UpdateDynamicColorUseCase
 import co.bitfuse.momentum.domain.usecase.settings.UpdateNotificationUseCase
 import co.bitfuse.momentum.domain.usecase.settings.UpdateReminderPreferenceUseCase
 import co.bitfuse.momentum.domain.usecase.settings.UpdateThemeUseCase
+import co.bitfuse.momentum.domain.repository.SyncStatus
+import co.bitfuse.momentum.domain.usecase.auth.LogoutUseCase
+import co.bitfuse.momentum.domain.usecase.sync.ObserveSyncStatusUseCase
+import co.bitfuse.momentum.domain.usecase.sync.SyncNowUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,9 +27,22 @@ import kotlinx.coroutines.launch
 data class SettingsUiState(
     val isLoading: Boolean = true,
     val settings: UserSettings = UserSettings(),
-    val backupStatus: String = "Idle",
+    /** Phase 8A: the outbox and the last sync (replaces the "backup simulation"). */
+    val sync: SyncStatus = SyncStatus(pendingChanges = 0, lastSyncedAtMillis = null, lastError = null),
+    /** Phase 8A: logout with unsynced edits asks first. */
+    val confirmLogout: Boolean = false,
+    val isLoggingOut: Boolean = false,
     val errorMessage: String? = null,
 ) {
+    val syncLabel: String
+        get() = when {
+            sync.pendingChanges == 1 -> "1 change waiting to sync"
+            sync.pendingChanges > 1 -> "${sync.pendingChanges} changes waiting to sync"
+            sync.lastSyncedAtMillis == null -> "Not synced yet"
+            else -> "All changes synced. Last sync " +
+                java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(sync.lastSyncedAtMillis))
+        }
+
     val reminderTimeLabel: String
         get() = "%02d:%02d".format(
             settings.defaultReminderMinutes / 60,
@@ -44,18 +60,23 @@ class SettingsViewModel @Inject constructor(
     private val scheduleEnabledReminders: ScheduleEnabledRemindersUseCase,
     private val schedulePlatformWork: SchedulePlatformWorkUseCase,
     private val cancelPlatformWork: CancelPlatformWorkUseCase,
-    private val reminderScheduler: ReminderScheduler,
+    observeSyncStatus: ObserveSyncStatusUseCase,
+    private val syncNowUseCase: SyncNowUseCase,
+    private val logout: LogoutUseCase,
 ) : ViewModel() {
     private val controls = MutableStateFlow(SettingsControls())
 
     val uiState = combine(
         observeSettings(),
+        observeSyncStatus(),
         controls,
-    ) { settings, controls ->
+    ) { settings, sync, controls ->
         SettingsUiState(
             isLoading = false,
             settings = settings,
-            backupStatus = controls.backupStatus,
+            sync = sync,
+            confirmLogout = controls.confirmLogout,
+            isLoggingOut = controls.isLoggingOut,
             errorMessage = controls.errorMessage,
         )
     }.stateIn(
@@ -91,15 +112,28 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun runBackupSimulation() {
-        viewModelScope.launch {
-            controls.update { it.copy(backupStatus = "Scheduled") }
-            reminderScheduler.scheduleFakeCloudSync()
+    fun syncNow() = syncNowUseCase()
+
+    /** Unsynced edits would be lost: ask first. Nothing pending: log out right away. */
+    fun requestLogout() {
+        if (uiState.value.sync.pendingChanges > 0) {
+            controls.update { it.copy(confirmLogout = true) }
+        } else {
+            confirmLogout()
         }
+    }
+
+    fun dismissLogout() = controls.update { it.copy(confirmLogout = false) }
+
+    /** The session gate swaps in the login screen when the tokens are cleared. */
+    fun confirmLogout() {
+        controls.update { it.copy(confirmLogout = false, isLoggingOut = true) }
+        viewModelScope.launch { logout() }
     }
 }
 
 private data class SettingsControls(
-    val backupStatus: String = "Idle",
+    val confirmLogout: Boolean = false,
+    val isLoggingOut: Boolean = false,
     val errorMessage: String? = null,
 )

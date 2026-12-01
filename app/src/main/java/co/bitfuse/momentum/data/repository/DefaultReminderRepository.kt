@@ -1,56 +1,42 @@
 package co.bitfuse.momentum.data.repository
 
-import co.bitfuse.momentum.core.common.IoDispatcher
-import co.bitfuse.momentum.core.database.dao.ReminderDao
-import co.bitfuse.momentum.core.network.HabitApiService
-import co.bitfuse.momentum.data.mapper.toDomain
-import co.bitfuse.momentum.data.mapper.toEntity
+import co.bitfuse.momentum.core.database.dao.HabitDao
+import co.bitfuse.momentum.core.sync.SyncCodecs
 import co.bitfuse.momentum.domain.model.Reminder
 import co.bitfuse.momentum.domain.repository.ReminderRepository
-import javax.inject.Inject
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
+/**
+ * Reminders = habits with a reminder time (Phase 8A). v1 had a separate
+ * `reminders` table that only the fake API filled; now a reminder is part of
+ * its habit (reminderEnabled + reminderTime), so it syncs with it, and it
+ * fires on the habit's own days (a Mon/Wed/Fri habit isn't reminded on Tuesday).
+ * The phone schedules them itself, so they work offline.
+ */
 class DefaultReminderRepository @Inject constructor(
-    private val reminderDao: ReminderDao,
-    private val apiService: HabitApiService,
-    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val habitDao: HabitDao,
 ) : ReminderRepository {
-    override fun observeReminders(enabledOnly: Boolean): Flow<List<Reminder>> {
-        val source = if (enabledOnly) {
-            reminderDao.observeEnabledReminders()
-        } else {
-            reminderDao.observeReminders()
+    override fun observeReminders(enabledOnly: Boolean): Flow<List<Reminder>> =
+        habitDao.observeHabits().map { habits ->
+            habits
+                .filter { it.reminderTime != null && (!enabledOnly || it.reminderEnabled) }
+                .map { habit ->
+                    val (hours, minutes) = habit.reminderTime!!.split(":").map { it.toInt() }
+                    Reminder(
+                        id = habit.id,
+                        habitId = habit.id,
+                        title = habit.title,
+                        hour = hours,
+                        minute = minutes,
+                        enabled = habit.reminderEnabled,
+                        daysOfWeek = if (habit.scheduleKind == "WEEKDAYS") {
+                            SyncCodecs.csvToInts(habit.weekdaysCsv).toSet()
+                        } else {
+                            (1..7).toSet()
+                        },
+                    )
+                }
         }
-        return source.map { reminders -> reminders.map { it.toDomain() } }
-    }
-
-    override suspend fun upsertReminder(reminder: Reminder) {
-        withContext(ioDispatcher) {
-            reminderDao.upsertReminder(reminder.toEntity())
-        }
-    }
-
-    override suspend fun setReminderEnabled(
-        id: String,
-        enabled: Boolean,
-    ) {
-        withContext(ioDispatcher) {
-            reminderDao.setReminderEnabled(id, enabled)
-        }
-    }
-
-    override suspend fun deleteReminder(id: String) {
-        withContext(ioDispatcher) {
-            reminderDao.deleteReminder(id)
-        }
-    }
-
-    override suspend fun syncReminders() {
-        withContext(ioDispatcher) {
-            reminderDao.upsertReminders(apiService.syncReminders().map { it.toEntity() })
-        }
-    }
 }

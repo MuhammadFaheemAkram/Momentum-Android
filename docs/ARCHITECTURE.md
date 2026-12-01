@@ -1,5 +1,7 @@
 # Architecture
 
+> **Phase 8A (`feature/api-binding`):** the fake API, `DemoDataSeeder` and DTOs are replaced by Retrofit (`MomentumApi`, `AuthApi`), `LocalWriter` (row + outbox in one transaction) and the `core/sync` engine. See [PHASE_8A_SUMMARY.md](PHASE_8A_SUMMARY.md) and [BACKEND_INTEGRATION.md](BACKEND_INTEGRATION.md). The text below describes the v1 app on `main`.
+
 Momentum is a single-module Android application organized into clean-architecture-inspired package layers. The boundaries are visible and testable without adding the Gradle complexity of a multi-module project.
 
 ## Architectural Goals

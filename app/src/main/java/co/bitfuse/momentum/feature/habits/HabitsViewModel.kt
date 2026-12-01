@@ -3,7 +3,7 @@ package co.bitfuse.momentum.feature.habits
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.bitfuse.momentum.domain.model.HabitCategory
-import co.bitfuse.momentum.domain.usecase.demo.SeedDemoDataUseCase
+import co.bitfuse.momentum.domain.usecase.sync.RequestSyncUseCase
 import co.bitfuse.momentum.domain.usecase.habit.ArchiveHabitUseCase
 import co.bitfuse.momentum.domain.usecase.habit.CompleteHabitUseCase
 import co.bitfuse.momentum.domain.usecase.habit.ObserveHabitsUseCase
@@ -40,7 +40,7 @@ class HabitsViewModel @Inject constructor(
     private val completeHabit: CompleteHabitUseCase,
     private val skipHabit: SkipHabitUseCase,
     private val archiveHabit: ArchiveHabitUseCase,
-    private val seedDemoData: SeedDemoDataUseCase,
+    private val requestSync: RequestSyncUseCase,
 ) : ViewModel() {
     private val controls = MutableStateFlow(HabitsControls())
 
@@ -49,7 +49,7 @@ class HabitsViewModel @Inject constructor(
         controls,
     ) { habits, controls ->
         HabitsUiState(
-            isLoading = controls.isSeeding,
+            isLoading = controls.isStarting,
             habits = habits.map { it.toUiModel() },
             searchQuery = controls.searchQuery,
             selectedCategory = controls.selectedCategory,
@@ -63,17 +63,17 @@ class HabitsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            runCatching { seedDemoData() }
+            runCatching { requestSync() } // Phase 8A: the screen shows Room at once; a sync refreshes it
                 .onFailure { throwable ->
                     controls.update {
                         it.copy(
-                            isSeeding = false,
+                            isStarting = false,
                             errorMessage = throwable.message ?: "Unable to load demo habits.",
                         )
                     }
                 }
                 .onSuccess {
-                    controls.update { it.copy(isSeeding = false, errorMessage = null) }
+                    controls.update { it.copy(isStarting = false, errorMessage = null) }
                 }
         }
     }
@@ -105,7 +105,7 @@ class HabitsViewModel @Inject constructor(
 }
 
 private data class HabitsControls(
-    val isSeeding: Boolean = true,
+    val isStarting: Boolean = true,
     val searchQuery: String = "",
     val selectedCategory: String = "All",
     val errorMessage: String? = null,

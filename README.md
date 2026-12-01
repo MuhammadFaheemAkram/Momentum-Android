@@ -2,7 +2,7 @@
 
 Momentum is an open-source Android habit and productivity app built as a portfolio-quality sample of modern Android engineering. It helps users create habits, track completions and streaks, organize routines, follow goals, unlock achievements, review analytics, and receive scheduled reminders while keeping core data offline-first.
 
-The app has been implemented through **Phase 7: Open Source Polish**.
+The app has been implemented through **Phase 7: Open Source Polish**. On the `feature/api-binding` branch it syncs with the **Momentum API** (Phase 8A: offline-first two-way sync); see [docs/BACKEND_INTEGRATION.md](docs/BACKEND_INTEGRATION.md).
 
 ## Features
 
@@ -117,17 +117,15 @@ Work is scheduled through `ReminderScheduler` and implemented by dedicated worke
 - `HabitReminderWorker`
 - `DailySummaryWorker`
 - `AchievementCheckWorker`
-- `FakeCloudSyncWorker`
+- `SyncWorker` (Phase 8A: push the outbox, then pull changes; replaces `FakeCloudSyncWorker`)
 
 `MomentumApp` provides a custom `MomentumWorkerFactory` so workers can receive repository and notification dependencies through Hilt-created objects. See [docs/WORKMANAGER.md](docs/WORKMANAGER.md).
 
-## Demo Data and Offline-First Design
+## Offline-First Sync (Phase 8A)
 
-Room is the source of truth for habits, completions, routines, goals, achievements, and reminders. Fake network APIs and fake cloud sync exist to demonstrate architecture boundaries without making core workflows depend on connectivity.
+Room is the source of truth: every screen reads Room, and every edit writes the row **and** a pending mutation (the outbox) in one transaction, so it works without a network. A WorkManager `SyncWorker` pushes the outbox to the Momentum API and pulls other devices' changes; the server merges concurrent edits field by field. Details: [docs/BACKEND_INTEGRATION.md](docs/BACKEND_INTEGRATION.md) and [docs/PHASE_8A_SUMMARY.md](docs/PHASE_8A_SUMMARY.md).
 
-DataStore stores lightweight user preferences such as theme mode, dynamic color, notification state, default reminder time, and first-launch completion.
-
-`FakeHabitApiService` returns deterministic in-memory DTOs after a short simulated delay. `DemoDataSeeder` synchronizes those DTOs through each repository into Room; feature ViewModels request this seed when their screens first load, and `FakeCloudSyncWorker` can repeat it as background work. The UI always observes Room rather than rendering network responses directly.
+DataStore stores the phone's own preferences (theme mode, dynamic color, notification state, default reminder time).
 
 ## Run the App
 
@@ -143,7 +141,7 @@ Clone the repository, open its root directory in Android Studio, allow Gradle sy
 ./gradlew :app:assembleDebug
 ```
 
-No API keys or backend configuration are required.
+The app needs the Momentum API (`~/BitFuse/Python/momentum-api`, port 8004; the emulator reaches it at `10.0.2.2`). Another address: `./gradlew installDebug -PmomentumApiBaseUrl=http://<host>:8004/api/v1/`.
 
 ## Testing
 
@@ -157,6 +155,12 @@ Run unit tests:
 
 ```bash
 ./gradlew :app:testDebugUnitTest
+```
+
+Run the instrumented tests (Room sync store; needs an emulator):
+
+```bash
+./gradlew :app:connectedDebugAndroidTest
 ```
 
 Run lint:
@@ -199,6 +203,7 @@ The original implementation journey is reverse-documented from the current codeb
 5. [Phase 5 — Achievements and Analytics](docs/PHASE_5_SUMMARY.md)
 6. [Phase 6 — Notifications, WorkManager, and Settings](docs/PHASE_6_SUMMARY.md)
 7. [Phase 7 — Open-Source Polish](docs/PHASE_7_SUMMARY.md)
+8. [Phase 8A — Auth and the Sync Engine](docs/PHASE_8A_SUMMARY.md)
 
 ## Contributing
 
@@ -215,6 +220,8 @@ The implementation roadmap is tracked in [docs/ROADMAP.md](docs/ROADMAP.md). Com
 - Phase 5: Achievements and analytics
 - Phase 6: Notifications, WorkManager, and settings
 - Phase 7: Open-source polish
+- Phase 8A: Auth and the sync engine (Momentum API)
+- Phase 8B: Server read models and multi-device
 
 ## License
 

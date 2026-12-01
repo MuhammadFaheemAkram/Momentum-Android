@@ -1,5 +1,7 @@
 # WorkManager
 
+> **Phase 8A (`feature/api-binding`):** `FakeCloudSyncWorker` is replaced by `SyncWorker` (push the outbox, then pull changes), scheduled by `WorkManagerSyncScheduler`: debounced after edits, at start, and every 15 minutes, with a network constraint and backoff. See [PHASE_8A_SUMMARY.md](PHASE_8A_SUMMARY.md) and [BACKEND_INTEGRATION.md](BACKEND_INTEGRATION.md). The text below describes the v1 app on `main`.
+
 Momentum uses WorkManager for reminder and maintenance jobs that should survive process death and app restarts.
 
 ## Scheduler Abstraction

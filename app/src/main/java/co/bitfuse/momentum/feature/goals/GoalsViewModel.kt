@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.bitfuse.momentum.domain.model.Goal
 import co.bitfuse.momentum.domain.model.GoalPeriod
-import co.bitfuse.momentum.domain.usecase.demo.SeedDemoDataUseCase
+import co.bitfuse.momentum.domain.usecase.sync.RequestSyncUseCase
 import co.bitfuse.momentum.domain.usecase.goal.CreateGoalUseCase
 import co.bitfuse.momentum.domain.usecase.goal.DeleteGoalUseCase
 import co.bitfuse.momentum.domain.usecase.goal.GoalFormInput
@@ -66,7 +66,7 @@ class GoalsViewModel @Inject constructor(
     private val createGoal: CreateGoalUseCase,
     private val updateGoalProgress: UpdateGoalProgressUseCase,
     private val deleteGoal: DeleteGoalUseCase,
-    private val seedDemoData: SeedDemoDataUseCase,
+    private val requestSync: RequestSyncUseCase,
 ) : ViewModel() {
     private val controls = MutableStateFlow(GoalsControls())
 
@@ -75,7 +75,7 @@ class GoalsViewModel @Inject constructor(
         controls,
     ) { goals, controls ->
         GoalsUiState(
-            isLoading = controls.isSeeding,
+            isLoading = controls.isStarting,
             goals = goals.map { it.toUiModel() },
             form = controls.form,
             errorMessage = controls.errorMessage,
@@ -88,17 +88,17 @@ class GoalsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            runCatching { seedDemoData() }
+            runCatching { requestSync() } // Phase 8A: the screen shows Room at once; a sync refreshes it
                 .onFailure { throwable ->
                     controls.update {
                         it.copy(
-                            isSeeding = false,
+                            isStarting = false,
                             errorMessage = throwable.message ?: "Unable to load goals.",
                         )
                     }
                 }
                 .onSuccess {
-                    controls.update { it.copy(isSeeding = false, errorMessage = null) }
+                    controls.update { it.copy(isStarting = false, errorMessage = null) }
                 }
         }
     }
@@ -182,7 +182,7 @@ class GoalsViewModel @Inject constructor(
 }
 
 private data class GoalsControls(
-    val isSeeding: Boolean = true,
+    val isStarting: Boolean = true,
     val form: GoalFormUiState = GoalFormUiState(),
     val errorMessage: String? = null,
 )

@@ -1,0 +1,156 @@
+{
+  "results": [
+    {
+      "mutationId": "569d8777-d8a3-42c0-96ff-0fdb8e0ae2f9",
+      "status": "APPLIED",
+      "reason": null,
+      "conflicts": [],
+      "entity": "HABIT_ENTRY",
+      "key": {
+        "habitId": "6a0e3fe5-6874-404d-876c-06fc034ec42a",
+        "localDate": "2026-11-29"
+      },
+      "version": 9,
+      "deleted": false,
+      "record": {
+        "habitId": "6a0e3fe5-6874-404d-876c-06fc034ec42a",
+        "localDate": "2026-11-29",
+        "status": "SKIPPED",
+        "count": 0,
+        "note": "rain",
+        "version": 9,
+        "updatedAt": "2026-12-01T06:30:59.450638Z"
+      },
+      "error": null,
+      "replayed": false
+    },
+    {
+      "mutationId": "ccdfce92-893d-4375-9dee-a29ab01df869",
+      "status": "MERGED",
+      "reason": null,
+      "conflicts": [],
+      "entity": "GOAL_PROGRESS",
+      "key": {
+        "goalId": "e71aea73-9d70-4379-a8bd-a433b370d76b",
+        "periodStart": "2026-11-01"
+      },
+      "version": 10,
+      "deleted": false,
+      "record": {
+        "goalId": "e71aea73-9d70-4379-a8bd-a433b370d76b",
+        "periodStart": "2026-11-01",
+        "count": 2,
+        "version": 10,
+        "updatedAt": "2026-12-01T06:30:59.450638Z"
+      },
+      "error": null,
+      "replayed": false
+    },
+    {
+      "mutationId": "0aa373ac-b17d-4d7e-9142-31944433af38",
+      "status": "CONFLICT",
+      "reason": "FIELDS",
+      "conflicts": [
+        "title"
+      ],
+      "entity": "HABIT",
+      "key": {
+        "id": "6a0e3fe5-6874-404d-876c-06fc034ec42a"
+      },
+      "version": 2,
+      "deleted": false,
+      "record": {
+        "id": "6a0e3fe5-6874-404d-876c-06fc034ec42a",
+        "title": "Drink water",
+        "description": "",
+        "category": "HEALTH",
+        "schedule": {
+          "kind": "WEEKDAYS",
+          "weekdays": [
+            1,
+            3,
+            5
+          ]
+        },
+        "targetPerDay": 8,
+        "color": "#047C7A",
+        "icon": "favorite",
+        "reminderEnabled": true,
+        "reminderTime": "07:30",
+        "startDate": "2026-11-01",
+        "isArchived": false,
+        "archivedAt": null,
+        "version": 2,
+        "createdAt": "2026-12-01T06:30:59.390045Z",
+        "updatedAt": "2026-12-01T06:30:59.390045Z"
+      },
+      "error": null,
+      "replayed": false
+    },
+    {
+      "mutationId": "bd7a0942-25b1-40bc-8339-7443b24d7caf",
+      "status": "REJECTED",
+      "reason": null,
+      "conflicts": [],
+      "entity": "HABIT",
+      "key": {
+        "id": "ae19555e-9db4-4dc0-bb72-62bdf9cca4c6"
+      },
+      "version": null,
+      "deleted": true,
+      "record": null,
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Some fields are invalid.",
+        "errors": [
+          {
+            "field": "title",
+            "location": "body",
+            "message": "String should have at least 1 character"
+          }
+        ]
+      },
+      "replayed": false
+    },
+    {
+      "mutationId": "b8e2df8c-616d-4986-a56c-6d2d428d56c9",
+      "status": "APPLIED",
+      "reason": null,
+      "conflicts": [],
+      "entity": "HABIT_ENTRY",
+      "key": {
+        "habitId": "6a0e3fe5-6874-404d-876c-06fc034ec42a",
+        "localDate": "2026-11-30"
+      },
+      "version": 11,
+      "deleted": true,
+      "record": null,
+      "error": null,
+      "replayed": false
+    },
+    {
+      "mutationId": "569d8777-d8a3-42c0-96ff-0fdb8e0ae2f9",
+      "status": "APPLIED",
+      "reason": null,
+      "conflicts": [],
+      "entity": "HABIT_ENTRY",
+      "key": {
+        "habitId": "6a0e3fe5-6874-404d-876c-06fc034ec42a",
+        "localDate": "2026-11-29"
+      },
+      "version": 9,
+      "deleted": false,
+      "record": {
+        "habitId": "6a0e3fe5-6874-404d-876c-06fc034ec42a",
+        "localDate": "2026-11-29",
+        "status": "SKIPPED",
+        "count": 0,
+        "note": "rain",
+        "version": 9,
+        "updatedAt": "2026-12-01T06:30:59.450638Z"
+      },
+      "error": null,
+      "replayed": true
+    }
+  ]
+}

@@ -235,7 +235,8 @@ private fun GoalProgressCard(
             ) {
                 Text(text = goal.title, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    text = "${goal.periodLabel} goal | Due day ${goal.dueDateEpochDay ?: "-"}",
+                    // Phase 8A: the end of the CURRENT window (v1 printed the raw epoch day number).
+                    text = "${goal.periodLabel} goal | Ends ${goal.dueDateEpochDay?.let { java.time.LocalDate.ofEpochDay(it).format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM")) } ?: "-"}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

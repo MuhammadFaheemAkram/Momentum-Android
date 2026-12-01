@@ -10,7 +10,7 @@ import co.bitfuse.momentum.domain.model.Reminder
 import co.bitfuse.momentum.domain.repository.AnalyticsRepository
 import co.bitfuse.momentum.domain.repository.CompletionRepository
 import co.bitfuse.momentum.domain.repository.ReminderRepository
-import co.bitfuse.momentum.domain.usecase.demo.SeedDemoDataUseCase
+import co.bitfuse.momentum.domain.usecase.sync.RequestSyncUseCase
 import co.bitfuse.momentum.domain.usecase.goal.ObserveGoalsUseCase
 import co.bitfuse.momentum.domain.usecase.habit.CompleteHabitUseCase
 import co.bitfuse.momentum.domain.usecase.habit.ObserveHabitsUseCase
@@ -65,7 +65,7 @@ class DashboardViewModel @Inject constructor(
     completionRepository: CompletionRepository,
     reminderRepository: ReminderRepository,
     private val completeHabit: CompleteHabitUseCase,
-    private val seedDemoData: SeedDemoDataUseCase,
+    private val requestSync: RequestSyncUseCase,
     private val clock: AppClock,
 ) : ViewModel() {
     private val controls = MutableStateFlow(DashboardControls())
@@ -92,7 +92,7 @@ class DashboardViewModel @Inject constructor(
             .map(HabitCompletion::habitId)
             .toSet()
         DashboardUiState(
-            isLoading = controls.isSeeding,
+            isLoading = controls.isStarting,
             summary = summary.toUiModel(),
             todayHabits = dashboardData.habits.take(5).map { habit ->
                 DashboardHabitUiModel(
@@ -117,17 +117,17 @@ class DashboardViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            runCatching { seedDemoData() }
+            runCatching { requestSync() } // Phase 8A: the screen shows Room at once; a sync refreshes it
                 .onFailure { throwable ->
                     controls.update {
                         it.copy(
-                            isSeeding = false,
+                            isStarting = false,
                             errorMessage = throwable.message ?: "Unable to load dashboard data.",
                         )
                     }
                 }
                 .onSuccess {
-                    controls.update { it.copy(isSeeding = false, errorMessage = null) }
+                    controls.update { it.copy(isStarting = false, errorMessage = null) }
                 }
         }
     }
@@ -150,7 +150,7 @@ class DashboardViewModel @Inject constructor(
 }
 
 private data class DashboardControls(
-    val isSeeding: Boolean = true,
+    val isStarting: Boolean = true,
     val errorMessage: String? = null,
 )
 

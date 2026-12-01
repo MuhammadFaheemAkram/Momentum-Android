@@ -1,122 +1,139 @@
 package co.bitfuse.momentum.data.mapper
 
-import co.bitfuse.momentum.core.database.entity.HabitCompletionEntity
+import co.bitfuse.momentum.core.database.entity.GoalEntity
 import co.bitfuse.momentum.core.database.entity.HabitEntity
-import co.bitfuse.momentum.data.habit.HabitDto
+import co.bitfuse.momentum.core.database.entity.HabitEntryEntity
+import co.bitfuse.momentum.core.database.entity.RoutineEntity
+import co.bitfuse.momentum.core.database.entity.RoutineItemEntity
+import co.bitfuse.momentum.data.repository.HabitStats
+import co.bitfuse.momentum.domain.model.Goal
+import co.bitfuse.momentum.domain.model.GoalPeriod
 import co.bitfuse.momentum.domain.model.Habit
 import co.bitfuse.momentum.domain.model.HabitCategory
 import co.bitfuse.momentum.domain.model.HabitCompletion
 import co.bitfuse.momentum.domain.model.HabitFrequency
+import co.bitfuse.momentum.domain.model.Routine
+import co.bitfuse.momentum.domain.model.RoutineItem
+import co.bitfuse.momentum.domain.model.RoutinePeriod
+import java.time.LocalDate
 
-fun HabitDto.toEntity(now: Long): HabitEntity =
-    HabitEntity(
-        id = id,
-        title = title,
-        description = description,
-        category = category,
-        frequencyType = frequencyType,
-        customDaysCsv = customDays.toCsv(),
-        currentStreak = currentStreak,
-        longestStreak = longestStreak,
-        completionRate = completionRate,
-        reminderEnabled = reminderEnabled,
-        reminderTimeMinutes = reminderTimeMinutes,
-        startDateEpochDay = startDateEpochDay,
-        goalCount = goalCount,
-        colorHex = colorHex,
-        iconName = iconName,
-        isArchived = false,
-        createdAt = now,
-        updatedAt = now,
-    )
+/*
+ * Room v2 rows <-> the domain models the screens already use (Phase 8A).
+ *
+ * The domain models didn't change, so the screens barely did. What changed
+ * is underneath: dates are local "YYYY-MM-DD", the schedule matches the
+ * API's, and the derived numbers (streaks, goal progress) are computed when
+ * read instead of stored.
+ */
 
-fun HabitEntity.toDomain(): Habit =
+// ------------------------------------------------------------------ habits
+
+/** [stats] are computed from the check-ins (data/repository/HabitStats.kt). */
+fun HabitEntity.toDomain(stats: HabitStats.Result): Habit =
     Habit(
         id = id,
         title = title,
         description = description,
         category = HabitCategory.fromKey(category),
-        frequency = frequencyFromStorage(frequencyType, customDaysCsv),
-        currentStreak = currentStreak,
-        longestStreak = longestStreak,
-        completionRate = completionRate,
+        frequency = when (scheduleKind) {
+            "WEEKDAYS" -> HabitFrequency.CustomDays(weekdaysCsv.split(",").mapNotNull { it.toIntOrNull() }.toSet())
+            // The app shows "Weekly"; the N (times per week) is kept in the row.
+            "WEEKLY_TARGET" -> HabitFrequency.Weekly
+            else -> HabitFrequency.Daily
+        },
+        currentStreak = stats.currentStreak,
+        longestStreak = stats.longestStreak,
+        completionRate = stats.completionRate,
         reminderEnabled = reminderEnabled,
-        reminderTimeMinutes = reminderTimeMinutes,
-        startDateEpochDay = startDateEpochDay,
-        goalCount = goalCount,
-        colorHex = colorHex,
-        iconName = iconName,
+        reminderTimeMinutes = reminderTime?.toMinutes(),
+        startDateEpochDay = LocalDate.parse(startDate).toEpochDay(),
+        goalCount = targetPerDay,
+        colorHex = colorHex.orEmpty(),
+        iconName = iconName.orEmpty(),
         isArchived = isArchived,
     )
 
-fun Habit.toEntity(now: Long): HabitEntity =
-    HabitEntity(
+/**
+ * The row to store for an edited [Habit]. [before] is the stored row (null
+ * for a new habit): what the domain model can't express is kept from it.
+ */
+fun Habit.toEntity(before: HabitEntity?): HabitEntity {
+    val keptTimesPerWeek = before?.timesPerWeek ?: 1
+    val (kind, weekdays) = when (val schedule = frequency) {
+        HabitFrequency.Daily -> "DAILY" to ""
+        HabitFrequency.Weekly -> "WEEKLY_TARGET" to ""
+        // ISO weekdays, 1 = Monday: the same numbers as the API.
+        is HabitFrequency.CustomDays -> "WEEKDAYS" to schedule.daysOfWeek.sorted().joinToString(",")
+    }
+    return HabitEntity(
         id = id,
         title = title,
         description = description,
         category = category.name,
-        frequencyType = frequency.toStorageType(),
-        customDaysCsv = frequency.customDaysCsv(),
-        currentStreak = currentStreak,
-        longestStreak = longestStreak,
-        completionRate = completionRate,
+        scheduleKind = kind,
+        weekdaysCsv = weekdays,
+        timesPerWeek = keptTimesPerWeek,
+        targetPerDay = goalCount,
+        // "" in the domain model means "none": keep what the server had (or null).
+        colorHex = colorHex.ifBlank { before?.colorHex },
+        iconName = iconName.ifBlank { before?.iconName },
         reminderEnabled = reminderEnabled,
-        reminderTimeMinutes = reminderTimeMinutes,
-        startDateEpochDay = startDateEpochDay,
-        goalCount = goalCount,
-        colorHex = colorHex,
-        iconName = iconName,
+        reminderTime = reminderTimeMinutes?.let { "%02d:%02d".format(it / 60, it % 60) },
+        startDate = LocalDate.ofEpochDay(startDateEpochDay).toString(),
         isArchived = isArchived,
-        createdAt = now,
-        updatedAt = now,
+        version = before?.version ?: 0,
     )
+}
 
-fun HabitCompletionEntity.toDomain(): HabitCompletion =
+fun HabitEntryEntity.toDomain(): HabitCompletion =
     HabitCompletion(
-        id = id,
+        id = "${habitId}_$localDate",
         habitId = habitId,
-        completedDate = completedDateEpochDay,
-        skipped = skipped,
-        notes = notes,
+        completedDate = LocalDate.parse(localDate).toEpochDay(),
+        skipped = status == "SKIPPED",
+        notes = note.ifEmpty { null },
     )
 
-fun HabitCompletion.toEntity(now: Long): HabitCompletionEntity =
-    HabitCompletionEntity(
+private fun String.toMinutes(): Int? {
+    val parts = split(":")
+    val hours = parts.getOrNull(0)?.toIntOrNull() ?: return null
+    val minutes = parts.getOrNull(1)?.toIntOrNull() ?: return null
+    return hours * 60 + minutes
+}
+
+// ------------------------------------------------------------------ routines
+
+/** Items in rank order; [checkedToday] = the ids of the items ticked today. */
+fun RoutineEntity.toDomain(items: List<RoutineItemEntity>, checkedToday: Set<String>): Routine =
+    Routine(
         id = id,
-        habitId = habitId,
-        completedDateEpochDay = completedDate,
-        skipped = skipped,
-        notes = notes,
-        createdAt = now,
+        title = title,
+        description = description,
+        period = RoutinePeriod.fromKey(period),
+        items = items.sortedBy { it.rank }.mapIndexed { index, item ->
+            RoutineItem(
+                id = item.id,
+                routineId = item.routineId,
+                title = item.title,
+                // The position on screen. The STORED order is the rank (core/sync/Ranks.kt).
+                sortOrder = index,
+                linkedHabitId = item.linkedHabitId,
+                isCompleted = item.id in checkedToday,
+            )
+        },
     )
 
-private fun frequencyFromStorage(
-    type: String,
-    customDaysCsv: String,
-): HabitFrequency =
-    when (type) {
-        "DAILY" -> HabitFrequency.Daily
-        "WEEKLY" -> HabitFrequency.Weekly
-        "CUSTOM" -> HabitFrequency.CustomDays(customDaysCsv.toIntSet())
-        else -> HabitFrequency.Daily
-    }
+// ------------------------------------------------------------------ goals
 
-private fun HabitFrequency.toStorageType(): String =
-    when (this) {
-        HabitFrequency.Daily -> "DAILY"
-        HabitFrequency.Weekly -> "WEEKLY"
-        is HabitFrequency.CustomDays -> "CUSTOM"
-    }
-
-private fun HabitFrequency.customDaysCsv(): String =
-    when (this) {
-        is HabitFrequency.CustomDays -> daysOfWeek.sorted().toCsv()
-        else -> ""
-    }
-
-private fun Iterable<Int>.toCsv(): String = joinToString(separator = ",")
-
-private fun String.toIntSet(): Set<Int> =
-    split(",")
-        .mapNotNull { it.trim().toIntOrNull() }
-        .toSet()
+/** [count] = the progress in the current window [windowStart]..[windowEnd]. */
+fun GoalEntity.toDomain(count: Int, windowEnd: LocalDate): Goal =
+    Goal(
+        id = id,
+        title = title,
+        description = description,
+        period = GoalPeriod.fromKey(period),
+        targetCount = targetCount,
+        currentCount = count,
+        dueDateEpochDay = windowEnd.toEpochDay(),
+        completed = count >= targetCount,
+    )

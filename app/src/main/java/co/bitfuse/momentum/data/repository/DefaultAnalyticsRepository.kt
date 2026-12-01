@@ -1,42 +1,40 @@
 package co.bitfuse.momentum.data.repository
 
 import co.bitfuse.momentum.core.common.AppClock
-import co.bitfuse.momentum.core.database.dao.HabitCompletionDao
-import co.bitfuse.momentum.core.database.dao.HabitDao
 import co.bitfuse.momentum.domain.model.ProductivitySummary
 import co.bitfuse.momentum.domain.repository.AnalyticsRepository
-import javax.inject.Inject
+import co.bitfuse.momentum.domain.repository.CompletionRepository
+import co.bitfuse.momentum.domain.repository.HabitRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import javax.inject.Inject
 
+/**
+ * The dashboard's summary, from the local (synced) habits and check-ins.
+ * Phase 8A: built on the repositories instead of the DAOs, because the
+ * streaks and rates are no longer stored columns (HabitStats computes them).
+ * Phase 8B replaces this with the API's GET /dashboard.
+ */
 class DefaultAnalyticsRepository @Inject constructor(
-    private val habitDao: HabitDao,
-    private val completionDao: HabitCompletionDao,
+    private val habitRepository: HabitRepository,
+    private val completionRepository: CompletionRepository,
     private val clock: AppClock,
 ) : AnalyticsRepository {
     override fun observeProductivitySummary(): Flow<ProductivitySummary> =
         combine(
-            habitDao.observeHabits(),
-            completionDao.observeCompletions(),
+            habitRepository.observeHabits(),
+            completionRepository.observeCompletions(),
         ) { habits, completions ->
             val today = clock.todayEpochDay()
+            val activeIds = habits.map { it.id }.toSet()
             val completedToday = completions
-                .filter { it.completedDateEpochDay == today && !it.skipped }
+                .filter { it.completedDate == today && !it.skipped && it.habitId in activeIds }
                 .map { it.habitId }
                 .distinct()
                 .size
             val activeHabits = habits.size
-            val todayCompletionRate = if (activeHabits == 0) {
-                0f
-            } else {
-                completedToday.toFloat() / activeHabits.toFloat()
-            }
-            val consistencyScore = if (activeHabits == 0) {
-                0f
-            } else {
-                habits.map { it.completionRate }.average().toFloat() * 100f
-            }
-
+            val todayCompletionRate = if (activeHabits == 0) 0f else completedToday.toFloat() / activeHabits.toFloat()
+            val consistencyScore = if (activeHabits == 0) 0f else habits.map { it.completionRate }.average().toFloat() * 100f
             ProductivitySummary(
                 todayCompletionRate = todayCompletionRate,
                 activeHabits = activeHabits,

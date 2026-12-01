@@ -15,6 +15,13 @@ interface AchievementDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAchievement(achievement: AchievementEntity)
 
+    /**
+     * Phase 8A: adds the badge DEFINITIONS that are missing, and leaves existing
+     * rows alone (IGNORE), so an unlocked badge stays unlocked.
+     */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMissing(achievements: List<AchievementEntity>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAchievements(achievements: List<AchievementEntity>)
 

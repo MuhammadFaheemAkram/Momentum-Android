@@ -15,7 +15,7 @@ class CreateRoutineUseCase @Inject constructor(
             return Result.failure(IllegalArgumentException(validation.firstError()))
         }
 
-        val id = "routine_${UUID.randomUUID()}"
+        val id = UUID.randomUUID().toString() // Phase 8A: plain UUIDs, made offline
         routineRepository.upsertRoutine(
             Routine(
                 id = id,
@@ -27,7 +27,7 @@ class CreateRoutineUseCase @Inject constructor(
                     .filter(String::isNotBlank)
                     .mapIndexed { index, title ->
                         RoutineItem(
-                            id = "${id}_item_$index",
+                            id = UUID.randomUUID().toString(),
                             routineId = id,
                             title = title,
                             sortOrder = index,

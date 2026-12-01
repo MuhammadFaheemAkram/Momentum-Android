@@ -10,7 +10,7 @@ import co.bitfuse.momentum.domain.usecase.achievement.EvaluateAchievementRulesUs
 import co.bitfuse.momentum.domain.usecase.achievement.ObserveAchievementsUseCase
 import co.bitfuse.momentum.domain.usecase.achievement.UnlockAchievementUseCase
 import co.bitfuse.momentum.domain.usecase.analytics.CalculateConsistencyScoreUseCase
-import co.bitfuse.momentum.domain.usecase.demo.SeedDemoDataUseCase
+import co.bitfuse.momentum.domain.usecase.sync.RequestSyncUseCase
 import co.bitfuse.momentum.domain.usecase.habit.ObserveHabitsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -47,7 +47,7 @@ class AchievementsViewModel @Inject constructor(
     private val evaluateAchievementRules: EvaluateAchievementRulesUseCase,
     private val unlockAchievement: UnlockAchievementUseCase,
     private val calculateConsistencyScore: CalculateConsistencyScoreUseCase,
-    private val seedDemoData: SeedDemoDataUseCase,
+    private val requestSync: RequestSyncUseCase,
 ) : ViewModel() {
     private val controls = MutableStateFlow(AchievementsControls())
     private val habitsFlow = observeHabits()
@@ -65,7 +65,7 @@ class AchievementsViewModel @Inject constructor(
             achievement.toUiModel(habits, completions, consistencyScore)
         }
         AchievementsUiState(
-            isLoading = controls.isSeeding,
+            isLoading = controls.isStarting,
             achievements = uiModels,
             unlockedCount = uiModels.count { it.unlocked },
             totalCount = uiModels.size,
@@ -80,17 +80,17 @@ class AchievementsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            runCatching { seedDemoData() }
+            runCatching { requestSync() } // Phase 8A: the screen shows Room at once; a sync refreshes it
                 .onFailure { throwable ->
                     controls.update {
                         it.copy(
-                            isSeeding = false,
+                            isStarting = false,
                             errorMessage = throwable.message ?: "Unable to load achievements.",
                         )
                     }
                 }
                 .onSuccess {
-                    controls.update { it.copy(isSeeding = false, errorMessage = null) }
+                    controls.update { it.copy(isStarting = false, errorMessage = null) }
                 }
         }
 
@@ -116,7 +116,7 @@ class AchievementsViewModel @Inject constructor(
 }
 
 private data class AchievementsControls(
-    val isSeeding: Boolean = true,
+    val isStarting: Boolean = true,
     val errorMessage: String? = null,
 )
 

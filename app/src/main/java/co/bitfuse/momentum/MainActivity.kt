@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.bitfuse.momentum.core.designsystem.theme.MomentumTheme
-import co.bitfuse.momentum.core.navigation.MomentumAppShell
+import co.bitfuse.momentum.core.navigation.MomentumSessionGate
 import co.bitfuse.momentum.domain.model.UserSettings
 import co.bitfuse.momentum.domain.repository.SettingsRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -27,7 +27,8 @@ class MainActivity : ComponentActivity() {
                 darkTheme = settings.darkModeEnabled,
                 dynamicColor = settings.dynamicColorEnabled,
             ) {
-                MomentumAppShell()
+                // Phase 8A: login first; the app only when there's a session.
+                MomentumSessionGate()
             }
         }
     }

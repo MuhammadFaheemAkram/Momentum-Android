@@ -74,6 +74,8 @@ Room is appropriate for related structured records and queries; DataStore is app
 
 ## Fake API and Demo Seeding
 
+(The v1 app on `main`. Replaced by the real sync in Phase 8A: see "Offline-First Sync" below.)
+
 `HabitApiService` is an interface. `FakeHabitApiService` returns deterministic DTOs with an artificial delay, and repository sync functions map and persist them. `DemoDataSeeder` coordinates all repository sync calls and uses a `Mutex` plus an in-memory flag to avoid duplicate work within one process.
 
 A Retrofit implementation could replace the fake service, but production sync would need durable status and conflict handling beyond the current demonstration.
@@ -89,6 +91,18 @@ A Retrofit implementation could replace the fake service, but production sync wo
 The current 23 JUnit tests target pure rules and use tiny fake repositories. This makes them fast and readable. The suite demonstrates a useful first testing layer, not complete coverage: Room, repositories, ViewModels, workers, navigation, and Compose still need dedicated tests.
 
 See [TESTING.md](TESTING.md) for commands and the coverage matrix.
+
+## Offline-First Sync (Phase 8A)
+
+- **Outbox:** write the row and a pending mutation in ONE Room transaction; send later. The user never waits for the network, and an edit can't be lost between "saved" and "queued".
+- **Diff-based mutations:** only the changed fields, with their previous values (`base`). The server merges two devices per field; a counter adds increments.
+- **Exactly-once:** a `mutationId` made at edit time and resent unchanged on retries; the server stores and replays its answer.
+- **Push, then pull.** Don't let a pulled or pushed-back row overwrite a newer pending local edit.
+- **Cursor in the same database** as the data, saved in the page's transaction.
+- **`@Insert(REPLACE)` is DELETE + INSERT:** with `ForeignKey(onDelete = CASCADE)` it deletes children. Use `@Upsert`.
+- **A habit day is a local date:** never `millis / 86_400_000` (that's the UTC day).
+- **WorkManager for sync:** network constraint, exponential backoff, unique work with `APPEND_OR_REPLACE`, plus an in-process debounce.
+- **Hilt + WorkManager:** don't call `WorkManager.getInstance()` in a constructor that Hilt may run while injecting the `Application` (it asks the Application for its worker factory). Get it lazily.
 
 ## Practical Review Checklist
 

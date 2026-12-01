@@ -56,6 +56,8 @@ class GoalUseCaseTest {
 
 private object FixedGoalClock : AppClock {
     override fun currentTimeMillis(): Long = 100L * 86_400_000L
+    // Phase 8A: "today" now depends on the zone; pin it so the test doesn't depend on the Mac's.
+    override fun zone(): java.time.ZoneId = java.time.ZoneOffset.UTC
 }
 
 private class FakeGoalRepository : GoalRepository {
@@ -77,5 +79,4 @@ private class FakeGoalRepository : GoalRepository {
 
     override suspend fun deleteGoal(id: String) = Unit
 
-    override suspend fun syncGoals() = Unit
 }

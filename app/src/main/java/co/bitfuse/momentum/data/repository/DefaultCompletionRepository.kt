@@ -1,125 +1,71 @@
 package co.bitfuse.momentum.data.repository
 
 import co.bitfuse.momentum.core.common.AppClock
-import co.bitfuse.momentum.core.common.IoDispatcher
-import co.bitfuse.momentum.core.database.dao.HabitCompletionDao
 import co.bitfuse.momentum.core.database.dao.HabitDao
-import co.bitfuse.momentum.core.database.entity.HabitCompletionEntity
+import co.bitfuse.momentum.core.database.entity.HabitEntryEntity
+import co.bitfuse.momentum.core.sync.Mutations
+import co.bitfuse.momentum.core.sync.SyncCodecs
+import co.bitfuse.momentum.core.sync.SyncEntity
 import co.bitfuse.momentum.data.mapper.toDomain
 import co.bitfuse.momentum.domain.model.HabitCompletion
 import co.bitfuse.momentum.domain.repository.CompletionRepository
-import javax.inject.Inject
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import javax.inject.Inject
 
+/**
+ * Check-ins (HABIT_ENTRY rows), offline-first (Phase 8A).
+ *
+ * The day is the user's LOCAL date (AppClock.today()), the fix for v1's UTC
+ * day. A check-in's key is (habit, day): checking in twice on the same day
+ * edits the same row, on every device, so two phones never create two
+ * check-ins for one day.
+ */
 class DefaultCompletionRepository @Inject constructor(
     private val habitDao: HabitDao,
-    private val completionDao: HabitCompletionDao,
+    private val writer: LocalWriter,
     private val clock: AppClock,
-    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : CompletionRepository {
+
     override fun observeCompletions(): Flow<List<HabitCompletion>> =
-        completionDao.observeCompletions()
-            .map { completions -> completions.map { it.toDomain() } }
+        habitDao.observeEntries().map { entries -> entries.map { it.toDomain() } }
 
     override fun observeCompletions(habitId: String): Flow<List<HabitCompletion>> =
-        completionDao.observeCompletionsForHabit(habitId)
-            .map { completions -> completions.map { it.toDomain() } }
+        habitDao.observeEntriesForHabit(habitId).map { entries -> entries.map { it.toDomain() } }
 
-    override suspend fun completeHabit(
-        habitId: String,
-        dateEpochDay: Long?,
-    ) {
-        writeCompletion(
-            habitId = habitId,
-            dateEpochDay = dateEpochDay ?: clock.todayEpochDay(),
-            skipped = false,
-        )
+    /** DONE with the habit's daily target as the count (e.g. 8 glasses of water). */
+    override suspend fun completeHabit(habitId: String, dateEpochDay: Long?) {
+        setEntry(habitId, dateEpochDay, status = "DONE")
     }
 
-    override suspend fun skipHabit(
-        habitId: String,
-        dateEpochDay: Long?,
-    ) {
-        writeCompletion(
-            habitId = habitId,
-            dateEpochDay = dateEpochDay ?: clock.todayEpochDay(),
-            skipped = true,
-        )
+    /** SKIPPED: a neutral day on the server (no break, no credit). */
+    override suspend fun skipHabit(habitId: String, dateEpochDay: Long?) {
+        setEntry(habitId, dateEpochDay, status = "SKIPPED")
     }
 
-    private suspend fun writeCompletion(
-        habitId: String,
-        dateEpochDay: Long,
-        skipped: Boolean,
-    ) {
-        withContext(ioDispatcher) {
-            val now = clock.currentTimeMillis()
-            completionDao.upsertCompletion(
-                HabitCompletionEntity(
-                    id = "${habitId}_$dateEpochDay",
-                    habitId = habitId,
-                    completedDateEpochDay = dateEpochDay,
-                    skipped = skipped,
-                    notes = null,
-                    createdAt = now,
+    private suspend fun setEntry(habitId: String, dateEpochDay: Long?, status: String) {
+        writer.write {
+            val habit = habitDao.getHabit(habitId) ?: return@write
+            val day = (dateEpochDay?.let(LocalDate::ofEpochDay) ?: clock.today()).toString()
+            val before = habitDao.getEntry(habitId, day)
+            val after = HabitEntryEntity(
+                habitId = habitId,
+                localDate = day,
+                status = status,
+                count = if (status == "DONE") habit.targetPerDay else 0,
+                note = before?.note ?: "",
+                version = before?.version ?: 0,
+            )
+            habitDao.upsertEntry(after)
+            record(
+                Mutations.upsert(
+                    SyncEntity.HABIT_ENTRY,
+                    SyncCodecs.entryKey(habitId, day),
+                    before?.let(SyncCodecs::entryFields),
+                    SyncCodecs.entryFields(after),
                 ),
             )
-            recalculateHabitStats(habitId, now)
         }
-    }
-
-    private suspend fun recalculateHabitStats(
-        habitId: String,
-        now: Long,
-    ) {
-        val habit = habitDao.getHabit(habitId) ?: return
-        val completedDates = completionDao.getCompletionsForHabit(habitId)
-            .filterNot { it.skipped }
-            .map { it.completedDateEpochDay }
-            .toSet()
-        val currentStreak = calculateCurrentStreak(completedDates, clock.todayEpochDay())
-        val longestStreak = maxOf(habit.longestStreak, calculateLongestStreak(completedDates))
-        val trackedDays = (clock.todayEpochDay() - habit.startDateEpochDay + 1).coerceAtLeast(1)
-        val completionRate = (completedDates.size.toFloat() / trackedDays.toFloat()).coerceIn(0f, 1f)
-
-        habitDao.updateStats(
-            habitId = habitId,
-            currentStreak = currentStreak,
-            longestStreak = longestStreak,
-            completionRate = completionRate,
-            updatedAt = now,
-        )
-    }
-
-    private fun calculateCurrentStreak(
-        completedDates: Set<Long>,
-        today: Long,
-    ): Int {
-        var cursor = today
-        var streak = 0
-        while (completedDates.contains(cursor)) {
-            streak += 1
-            cursor -= 1
-        }
-        return streak
-    }
-
-    private fun calculateLongestStreak(completedDates: Set<Long>): Int {
-        if (completedDates.isEmpty()) return 0
-        val sortedDates = completedDates.sorted()
-        var current = 1
-        var longest = 1
-        for (index in 1 until sortedDates.size) {
-            current = if (sortedDates[index] == sortedDates[index - 1] + 1) {
-                current + 1
-            } else {
-                1
-            }
-            longest = maxOf(longest, current)
-        }
-        return longest
     }
 }

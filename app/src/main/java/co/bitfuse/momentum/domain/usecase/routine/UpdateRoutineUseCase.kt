@@ -23,7 +23,7 @@ class UpdateRoutineUseCase @Inject constructor(
         val items = itemTitles.mapIndexed { index, title ->
             val existingItem = existing.items.getOrNull(index)
             RoutineItem(
-                id = existingItem?.id ?: "${existing.id}_item_$index",
+                id = existingItem?.id ?: java.util.UUID.randomUUID().toString(),
                 routineId = existing.id,
                 title = title,
                 sortOrder = index,

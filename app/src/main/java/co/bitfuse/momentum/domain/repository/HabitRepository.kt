@@ -10,5 +10,4 @@ interface HabitRepository {
     suspend fun archiveHabit(id: String)
     suspend fun restoreHabit(id: String)
     suspend fun deleteHabit(id: String)
-    suspend fun syncHabits()
 }
